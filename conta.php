@@ -11,6 +11,7 @@ const GERENTES = ['096b3764d961902778a5be89d855dba5968443126cd74effcd5280989e267
 const TRAVA = "<?php exit; ?>\n", BISCOITO = 'fliperama', DURA = 31536000, MAX_SESSOES = 10, MAX_CONTAS = 5000;
 const FEIAS = '/(porra|caralh|merda|bucet|puta|viad|cuzao|foder|fodas|arromb|piroca|pintoduro|nazi|hitler|estupr)/';
 const RESERVADOS = '/(admin|gerente|jatoba|fliperama)/';
+const MAQUINAS = ['jungle-rush', 'steel-rumble', 'vespeiro', 'river-fury', 'asas-de-combate'], GUARDA_DIAS = 60; // do painel
 
 header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store'); header('X-Content-Type-Options: nosniff');
 function diz($m, $c = 200) { http_response_code($c); echo json_encode($m, JSON_UNESCAPED_UNICODE); exit; }
@@ -74,6 +75,31 @@ if ($acao === 'ranking') {
     usort($l, function ($a, $b) { return $b['pontos'] - $a['pontos']; }); file_put_contents($arq, TRAVA . json_encode(array_slice($l, 0, 50), JSON_UNESCAPED_UNICODE), LOCK_EX);
   }
   diz(['lista' => json_decode(substr((string)file_get_contents($arq), strlen(TRAVA)), true) ?: []]);
+}
+// ---- painel: cada jogo aberto dá um sinal de vida a cada meio minuto ----
+// Guarda só jogo, horário e o apelido de quem está na conta; sem conta, é "visitante". Nada de endereço nem dados do aparelho.
+function quem() { [$c, $s] = array_pad(explode('.', (string)($_COOKIE[BISCOITO] ?? ''), 2), 2, ''); if ($c === '' || $c !== chave($c) || $s === '') return null; $h = hash('sha256', $s); return mexe(arquivo($c), function ($d) use ($h, $c) { if ($d) foreach ($d['sessoes'] as $x) if (hash_equals($x['h'], $h) && time() - $x['t'] < DURA) return [false, ['c' => $c, 'n' => $d['apelido']]]; return [false, null]; }); }
+function hora($f, $t = null) { return (new DateTime('@' . ($t ?? time())))->setTimezone(new DateTimeZone('America/Belem'))->format($f); }
+function somaUso($d, $j, $seg, $nova, $eu) {
+  if (!$d) $d = ['desde' => hora('Y-m-d'), 'jogos' => [], 'horas' => array_fill(0, 24, 0), 'gente' => []];
+  $d['jogos'][$j]['s'] = ($d['jogos'][$j]['s'] ?? 0) + $seg; $d['jogos'][$j]['v'] = ($d['jogos'][$j]['v'] ?? 0) + $nova; $d['horas'][(int)hora('G')] += $seg;
+  $k = $eu ? $eu['c'] : '-'; $d['gente'][$k]['n'] = $eu ? $eu['n'] : 'Visitantes'; $d['gente'][$k]['s'] = ($d['gente'][$k]['s'] ?? 0) + $seg; $d['gente'][$k]['j'][$j] = ($d['gente'][$k]['j'][$j] ?? 0) + $seg; return $d;
+}
+if ($acao === 'pulso') {
+  $j = $p['jogo'] ?? ''; $id = $p['id'] ?? ''; if (!in_array($j, MAQUINAS, true) || !is_string($id) || !preg_match('/^[a-z0-9]{8,24}$/', $id)) erro('Pedido inválido'); if (passou('pulso', 3000)) diz(['ok' => 0]);
+  $eu = quem(); [$seg, $nova] = mexe("$pasta/agora.php", function ($d) use ($j, $id, $eu) {
+    $d = array_filter($d ?: [], function ($x) { return time() - $x['t'] < 100; }); $a = $d[$id] ?? null; if (!$a && count($d) > 500) return [$d, [0, 0]]; $seg = $a ? min(45, time() - $a['t']) : 0;
+    $d[$id] = ['j' => $j, 'n' => $eu['n'] ?? null, 't' => time(), 'ini' => $a['ini'] ?? time()]; return [$d, [$seg, $a ? 0 : 1]];
+  }, true);
+  if ($seg || $nova) foreach (['uso-' . hora('Y-m-d'), 'total'] as $n) mexe("$pasta/$n.php", function ($d) use ($j, $seg, $nova, $eu) { return [somaUso($d, $j, $seg, $nova, $eu), 1]; }, true);
+  if ($nova && random_int(1, 40) === 1) foreach (glob("$pasta/uso-*.php") as $u) if (substr(basename($u), 4, 10) < hora('Y-m-d', time() - GUARDA_DIAS * 86400)) @unlink($u);
+  diz(['ok' => 1]);
+}
+if ($acao === 'painel') {
+  $eu = quem(); if (!$eu) erro('Entre na sua conta.', 401); if (!gerente($eu['c'])) erro('O painel é só do gerente.', 403);
+  $le = function ($n) use ($pasta) { return mexe("$pasta/$n.php", function ($d) { return [false, $d]; }); }; $junta = function ($l) { $r = ['jogos' => [], 'horas' => array_fill(0, 24, 0), 'gente' => []]; foreach (array_filter($l) as $d) { foreach ($d['jogos'] as $j => $x) foreach (['s', 'v'] as $k) $r['jogos'][$j][$k] = ($r['jogos'][$j][$k] ?? 0) + $x[$k]; foreach ($d['horas'] as $h => $s) $r['horas'][$h] += $s; foreach ($d['gente'] as $c => $g) { $r['gente'][$c]['n'] = $g['n']; $r['gente'][$c]['s'] = ($r['gente'][$c]['s'] ?? 0) + $g['s']; foreach ($g['j'] as $j => $s) $r['gente'][$c]['j'][$j] = ($r['gente'][$c]['j'][$j] ?? 0) + $s; } } usort($r['gente'], function ($a, $b) { return $b['s'] - $a['s']; }); $r['gente'] = array_slice($r['gente'], 0, 30); $r['jogos'] = (object)$r['jogos']; return $r; };
+  $dias = []; for ($i = 0; $i < 7; $i++) $dias[] = $le('uso-' . hora('Y-m-d', time() - $i * 86400)); $tot = $le('total'); $agora = []; foreach ($le('agora') ?: [] as $x) if (time() - $x['t'] < 100) $agora[] = ['j' => $x['j'], 'n' => $x['n'], 'min' => (int)floor((time() - $x['ini']) / 60)];
+  diz(['agora' => $agora, 'hoje' => $junta([$dias[0]]), 'semana' => $junta($dias), 'sempre' => $junta([$tot]), 'desde' => $tot['desde'] ?? null, 'contas' => count(glob("$pasta/u-*.php"))]);
 }
 if ($acao === 'entrar') {
   $c = chave(is_string($p['apelido'] ?? null) ? $p['apelido'] : ''); $senha = $p['senha'] ?? null; if ($c === '' || !senhaOk($senha)) erro('Digite o apelido e os 4 números.');

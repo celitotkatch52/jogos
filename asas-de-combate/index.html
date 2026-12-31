@@ -21,6 +21,7 @@ body { font: 700 17px/1.4 Barlow, sans-serif; color: var(--claro); touch-action:
 #pausa { pointer-events: auto; font: inherit; color: inherit; background: #16202a99; border: 2px solid #f4f6f2aa; border-radius: 9px; min-width: 46px; min-height: 40px; cursor: pointer; }
 .barra { height: 13px; padding: 2px; border: 2px solid var(--claro); border-radius: 5px; background: #16202ab0; } .barra b { display: block; height: 100%; border-radius: 2px; background: var(--mira); transform-origin: left; } .barra.pouco b { background: #ff3b1f; }
 #energia { width: min(230px, 48vw); grid-column: 1 / -1; } #chefe { grid-column: 1 / -1; text-align: center; font-size: 15px; } #chefe .barra { width: min(420px, 100%); margin: 0 auto 2px; } #chefe b { background: var(--fogo); }
+#tempo-crianca { grid-column: 1 / -1; font-size: 15px; color: var(--mira); }
 #recado { position: absolute; left: 0; right: 0; top: 27%; text-align: center; pointer-events: none; opacity: 0; transition: opacity .25s; text-shadow: 0 2px 0 var(--tinta), 0 0 14px var(--tinta); font-size: 19px; padding: 0 12px; } #recado b { display: block; font: 32px/1.1 Bungee, sans-serif; }
 #aviso { position: absolute; left: 0; right: 0; top: 44%; text-align: center; pointer-events: none; opacity: 0; transition: opacity .15s; font-size: 21px; color: var(--mira); text-shadow: 0 1px 0 var(--tinta), 0 0 8px var(--tinta); } .vai { opacity: 1 !important; }
 #botoes button { position: absolute; border-radius: 50%; border: 4px solid var(--claro); color: #fff; font: 19px/1.05 Bungee, sans-serif; touch-action: none; padding: 0; } #tiro { right: calc(14px + env(safe-area-inset-right)); bottom: calc(22px + env(safe-area-inset-bottom)); width: 104px; height: 104px; background: #ff6a1fb8; } #tiro.ja { background: var(--fogo); transform: scale(.94); }
@@ -35,14 +36,15 @@ ol { list-style: none; padding: 0; width: min(100%, 300px); } li { display: flex
 </style>
 </head>
 <body>
+<script src="../crianca.js"></script>
 <main id="jogo">
   <canvas id="c" aria-label="Área do jogo"></canvas><div id="dor"></div>
-  <div id="placar" hidden><span id="pontos">0</span><span id="vidas"></span><button id="pausa" aria-label="Pausar">II</button><div id="energia" class="barra" role="img" aria-label="Energia"><b></b></div><div id="chefe" hidden><div class="barra"><b></b></div>Fortaleza voadora</div></div>
+  <div id="placar" hidden><span id="pontos">0</span><span id="vidas"></span><button id="pausa" aria-label="Pausar">II</button><div id="energia" class="barra" role="img" aria-label="Energia"><b></b></div><div id="chefe" hidden><div class="barra"><b></b></div>Fortaleza voadora</div><span id="tempo-crianca" hidden></span></div>
   <div id="recado" role="status"></div><div id="aviso"></div>
   <div id="botoes" hidden><button id="missil"><span id="nm">4</span>Míssil</button><button id="tiro">Tiro</button></div>
-  <section class="tela" id="abre"><h1>Asas de Combate</h1><p id="ajuda"></p><button class="b" id="joga">Decolar</button><p id="melhor"></p><button class="l som"></button></section>
+  <section class="tela" id="abre"><h1>Asas de Combate</h1><p id="ajuda"></p><button class="b" id="joga">Decolar</button><button class="l crianca"></button><p id="melhor"></p><button class="l som"></button></section>
   <section class="tela" id="parado" hidden><h2>Pausa</h2><button class="b" id="segue">Continuar</button><button class="l som"></button><button class="l" id="larga">Encerrar o voo</button></section>
-  <section class="tela" id="fim" hidden><h2 id="t-fim"></h2><div class="grande" id="p-fim"></div><p id="d-fim"></p><ol id="lista"></ol><p id="convite"></p><button class="b" id="outra">Decolar de novo</button><a class="l" href="../">Voltar ao fliperama</a></section>
+  <section class="tela" id="fim" hidden><h2 id="t-fim"></h2><div class="grande" id="p-fim"></div><p id="d-fim"></p><ol id="lista"></ol><p id="convite"></p><button class="b" id="outra">Decolar de novo</button><button class="l crianca"></button><a class="l" href="../">Voltar ao fliperama</a></section>
 </main>
 <script type="module" src="jogo.js"></script>
 <!-- no fliperama, leva o recorde para a conta da pessoa e traz o ranking -->

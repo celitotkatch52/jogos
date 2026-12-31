@@ -15,6 +15,8 @@ Ramos:
 | `vespeiro/` | Cópia aprovada do Vespeiro | `celitotkatch52/vespeiro` |
 | `river-fury/` | Jogo do rio (o original mora aqui mesmo) | este repositório |
 | `asas-de-combate/` | Jogo do caça em 3D (o original mora aqui mesmo). `three.js` é a biblioteca Three.js 0.188 (licença MIT), já reduzida | este repositório |
+| `painel/` | Painel do gerente: quem está jogando e os jogos mais jogados | este repositório |
+| `crianca.js` | Modo criança do River Fury e do Asas de Combate | este repositório |
 | `conta.php`, `conta.js` | Cadastro único: contas, progresso e ranking | este repositório |
 | `capas/` | Imagens das máquinas e do convite do WhatsApp | aqui mesmo |
 

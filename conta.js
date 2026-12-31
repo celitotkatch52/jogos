@@ -56,6 +56,9 @@ const Conta = (() => {
     // dentro de um jogo: se outro aparelho mudou algo, recarrega uma vez, logo na abertura
     const t = performance.now(), ja = 'fliperama-recarga'; let faz = false; try { faz = Date.now() - (+sessionStorage.getItem(ja) || 0) > 15000; } catch { }
     sincroniza(() => faz && performance.now() - t < 5000).then(mudou => { if (mudou) { try { sessionStorage.setItem(ja, Date.now()); } catch { return; } location.reload(); } }).catch(() => { });
+    // sinal de vida para o painel do gerente: só o nome do jogo, e só enquanto alguém está mexendo
+    const id = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); let mexeu = Date.now(); for (const e of ['pointerdown', 'pointermove', 'keydown', 'touchmove']) addEventListener(e, () => { mexeu = Date.now(); }, { passive: true, capture: true });
+    const pulso = () => { if (!document.hidden && Date.now() - mexeu < 60000) pede({ acao: 'pulso', jogo, id }).catch(() => { }); }; pulso(); setInterval(pulso, 30000);
     setInterval(() => { if (!document.hidden) sincroniza().catch(() => { }); }, 45000);
     const envia = () => sincroniza(null, { keepalive: true }).catch(() => { }); document.addEventListener('visibilitychange', () => { if (document.hidden) envia(); }); addEventListener('pagehide', envia);
   }
@@ -63,6 +66,7 @@ const Conta = (() => {
     get apelido() { return pega('fliperama-conta'); }, get gerente() { return !!(estado && estado.gerente); }, escuta(fn) { avisa = fn; }, sincroniza, pega,
     async criar(apelido, senha) { await abre(await pede({ acao: 'criar', apelido, senha }), true); }, async entrar(apelido, senha) { await abre(await pede({ acao: 'entrar', apelido, senha }), false); },
     async ranking(jogo) { return (await pede({ acao: 'ranking', jogo })).lista; },
+    painel: () => pede({ acao: 'painel' }),
     async sair() { await sincroniza().catch(() => { }); await pede({ acao: 'sair' }).catch(e => { if (e.status !== 401) throw e; }); fecha(); },
     async apagar(senha) { await pede({ acao: 'apagar', senha }); fecha(); }, trocar: (senha, nova) => pede({ acao: 'trocar', senha, nova }), liberar: apelido => pede({ acao: 'liberar', apelido }),
   };

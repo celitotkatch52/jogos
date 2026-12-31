@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Painel do Fliperama</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#060642">
+<link rel="icon" href="../capas/icone.svg" type="image/svg+xml">
+<style>
+@font-face { font-family: Bungee; src: url(../fontes/bungee.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Barlow; font-weight: 500; src: url(../fontes/barlow-500.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Barlow; font-weight: 700; src: url(../fontes/barlow-700.woff2) format('woff2'); font-display: swap; }
+:root { color-scheme: dark; --fundo: #060642; --quadro: #0f0f72; --luz: #ffcb1f; --papel: #fff8e2; --fraco: #b9b9e6; }
+* { box-sizing: border-box; min-width: 0; margin: 0; } [hidden] { display: none !important; }
+body { background: var(--fundo); color: var(--papel); font: 500 18px/1.4 Barlow, sans-serif; padding: 20px 16px 40px; } main { max-width: 860px; margin: 0 auto; display: grid; gap: 30px; }
+h1 { font: 400 clamp(26px, 7vw, 40px)/1.05 Bungee, sans-serif; color: var(--luz); } h2 { font-size: 20px; line-height: 1.2; margin-bottom: 12px; } a { color: var(--luz); font-weight: 700; display: inline-block; padding: 10px 0; }
+#agora { background: var(--quadro); border-radius: 14px; padding: 18px; } #agora h2 { display: flex; align-items: baseline; gap: 10px; } #agora h2 b { font: 400 40px/1 Bungee, sans-serif; color: var(--luz); } #agora ul { list-style: none; padding: 0; } #agora li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid #ffffff1f; } #agora li span:last-child { color: var(--fraco); white-space: nowrap; }
+#abas { display: flex; gap: 8px; } #abas button { flex: 1; max-width: 160px; min-height: 48px; font: 700 18px Barlow, sans-serif; color: var(--papel); background: none; border: 2px solid #4a4ab8; border-radius: 10px; cursor: pointer; } #abas [aria-pressed=true] { background: var(--luz); border-color: var(--luz); color: #05052b; } button:focus-visible, a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.linha { margin-bottom: 14px; } .linha div:first-child { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 4px; } .linha strong { font-weight: 700; } .linha span { color: var(--fraco); white-space: nowrap; font-variant-numeric: tabular-nums; } .trilho { height: 16px; background: #ffffff14; border-radius: 4px; } .trilho i { display: block; height: 100%; min-width: 3px; background: var(--luz); border-radius: 4px; }
+#horas { display: grid; grid-template-columns: repeat(24, 1fr); gap: 2px; height: 130px; align-items: end; border-bottom: 2px solid #4a4ab8; } #horas i { display: block; background: var(--luz); border-radius: 3px 3px 0 0; } #eixo { display: flex; justify-content: space-between; color: var(--fraco); font-size: 15px; margin-top: 5px; }
+#tudo { display: grid; gap: 30px; } .nada { color: var(--fraco); } table { width: 100%; border-collapse: collapse; } td, th { text-align: left; padding: 8px 8px 8px 0; border-top: 1px solid #ffffff1f; vertical-align: top; overflow-wrap: anywhere; } th { color: var(--fraco); font-weight: 500; border: 0; } td:last-child, th:last-child { text-align: right; padding-right: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Painel do Fliperama</h1><a href="../">Voltar à vitrine</a></header>
+  <p id="porta">Abrindo...</p>
+  <section id="agora" hidden><h2><b id="n-agora">0</b> <span id="t-agora"></span></h2><ul id="l-agora"></ul></section>
+  <div id="tudo" hidden>
+    <div id="abas" role="group" aria-label="Período"><button data-p="hoje">Hoje</button><button data-p="semana">7 dias</button><button data-p="sempre">Sempre</button></div>
+    <section><h2 id="t-jogos"></h2><div id="jogos"></div></section>
+    <section><h2>Horários de mais movimento</h2><div id="horas" role="img"></div><div id="eixo"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>23h</span></div><p id="pico" class="nada"></p></section>
+    <section><h2>Quem jogou</h2><div id="gente"></div></section>
+    <p class="nada" id="pe"></p>
+  </div>
+</main>
+<script src="../conta.js"></script>
+<script>
+const $ = i => document.getElementById(i), NOMES = { 'jungle-rush': 'Jungle Rush', 'steel-rumble': 'Steel Rumble', vespeiro: 'Vespeiro', 'river-fury': 'River Fury', 'asas-de-combate': 'Asas de Combate' };
+const dura = s => { const m = Math.round(s / 60); return m < 1 ? 'menos de 1 min' : m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : ''); }, el = (t, x, c) => { const e = document.createElement(t); if (x !== undefined) e.textContent = x; if (c) e.className = c; return e; };
+let dados = null, qual = 'hoje';
+function pinta() {
+  const a = dados.agora; $('n-agora').textContent = a.length; $('t-agora').textContent = a.length === 1 ? 'pessoa jogando agora' : a.length ? 'pessoas jogando agora' : 'ninguém jogando agora'; $('l-agora').replaceChildren(...a.map(x => { const l = el('li'); l.append(el('span', `${x.n || 'Visitante'}: ${NOMES[x.j]}`), el('span', x.min < 1 ? 'começou agora' : 'há ' + x.min + ' min')); return l; }));
+  for (const b of document.querySelectorAll('#abas button')) b.setAttribute('aria-pressed', b.dataset.p === qual);
+  const d = dados[qual], js = Object.keys(NOMES).map(j => ({ j, s: 0, v: 0, ...d.jogos[j] })).sort((x, y) => y.s - x.s || y.v - x.v), mx = Math.max(1, js[0].s); $('t-jogos').textContent = js[0].s ? 'O mais jogado: ' + NOMES[js[0].j] : 'Os jogos';
+  $('jogos').replaceChildren(...js.map(x => { const l = el('div', undefined, 'linha'), c = el('div'), t = el('div', undefined, 'trilho'), i = el('i'); c.append(el('strong', NOMES[x.j]), el('span', x.v || x.s ? `${dura(x.s)}, aberto ${x.v} ${x.v === 1 ? 'vez' : 'vezes'}` : 'ninguém ainda')); i.style.width = x.s / mx * 100 + '%'; if (x.s) t.append(i); l.append(c, t); return l; }));
+  const mh = Math.max(1, ...d.horas), ph = d.horas.indexOf(mh); $('horas').replaceChildren(...d.horas.map((s, h) => { const i = el('i'); i.style.height = s / mh * 100 + '%'; i.title = `${h}h: ${s ? dura(s) : 'nada'}`; return i; })); const pico = ph >= 0 && mh > 1 ? `Pico entre ${ph}h e ${ph + 1}h: ${dura(mh)}.` : 'Ainda sem movimento.'; $('pico').textContent = pico; $('horas').setAttribute('aria-label', pico);
+  if (d.gente.length) { const t = el('table'), r = el('tr'); r.append(el('th', 'Apelido'), el('th', 'Preferido'), el('th', 'Tempo')); t.append(r); for (const g of d.gente) { const l = el('tr'), f = Object.entries(g.j).sort((x, y) => y[1] - x[1])[0]; l.append(el('td', g.n), el('td', f && f[1] ? NOMES[f[0]] : '–'), el('td', dura(g.s))); t.append(l); } $('gente').replaceChildren(t); } else $('gente').replaceChildren(el('p', 'Ninguém ainda.', 'nada'));
+  $('pe').textContent = `${dados.contas} ${dados.contas === 1 ? 'conta criada' : 'contas criadas'}.` + (dados.desde ? ' Contando desde ' + dados.desde.split('-').reverse().join('/') + '.' : '') + ' O tempo só conta com alguém mexendo no jogo.';
+}
+async function busca() {
+  try { dados = await Conta.painel(); $('porta').hidden = true; $('agora').hidden = $('tudo').hidden = false; pinta(); }
+  catch (e) { if (e.status === 401 || e.status === 403) { $('porta').hidden = false; $('agora').hidden = $('tudo').hidden = true; $('porta').textContent = e.status === 403 ? 'O painel é só do gerente.' : 'Entre com a conta do gerente na vitrine e volte aqui.'; } else if (!dados) $('porta').textContent = 'Sem conexão com o fliperama. Tentando de novo...'; }
+}
+for (const b of document.querySelectorAll('#abas button')) b.onclick = () => { qual = b.dataset.p; pinta(); };
+busca(); setInterval(() => { if (!document.hidden) busca(); }, 20000); document.addEventListener('visibilitychange', () => { if (!document.hidden) busca(); });
+</script>
+</body>
+</html>
