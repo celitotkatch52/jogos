@@ -1,0 +1,30 @@
+# Coloca no ar o que está no ramo "master", enviando os arquivos por FTP para a pasta dos jogos.
+# O endereço, o usuário e a senha ficam em Settings > Secrets and variables > Actions. Nunca escreva a senha aqui.
+name: Publicar no site
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: publicar
+jobs:
+  publicar:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      FTP_HOST: ${{ secrets.FTP_HOST }}
+      FTP_USUARIO: ${{ secrets.FTP_USUARIO }}
+      LFTP_PASSWORD: ${{ secrets.FTP_SENHA }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Enviar
+        run: |
+          if [ -z "$FTP_HOST" ] || [ -z "$FTP_USUARIO" ] || [ -z "$LFTP_PASSWORD" ]; then
+            echo "::notice::Falta cadastrar FTP_HOST, FTP_USUARIO e FTP_SENHA. Nada foi enviado."; exit 0
+          fi
+          sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+          bash .github/enviar.sh

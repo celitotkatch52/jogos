@@ -18,6 +18,11 @@ O Jungle Rush ainda abre no endereço dele, no Netlify.
 
 **Não mude os jogos aqui.** Mude no repositório de cada um; depois de aprovado, a versão nova é copiada para cá.
 
+## Como vai para o ar
+
+Quando o `master` muda, o `.github/workflows/publicar.yml` envia os arquivos por FTP para a pasta dos jogos.
+Os dados do FTP ficam guardados em **Settings > Secrets and variables > Actions**, nunca nos arquivos.
+
 ## Trocar o nome do site
 
 Procure por `Fliperama Jatobá` no `index.html`: aparece no título, no convite do WhatsApp e no letreiro.
