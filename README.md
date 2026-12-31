@@ -20,8 +20,8 @@ O Jungle Rush ainda abre no endereço dele, no Netlify.
 
 ## Como vai para o ar
 
-Quando o `master` muda, o `.github/workflows/publicar.yml` envia os arquivos por FTP para a pasta dos jogos.
-Os dados do FTP ficam guardados em **Settings > Secrets and variables > Actions**, nunca nos arquivos.
+Quando o `master` muda, o GitHub chama `jogos.lojasjatoba.com.br/atualizar.php`, e o site busca a versão nova aqui.
+Não tem senha. Para isso funcionar, este repositório precisa ser público. Também dá para abrir esse endereço na mão.
 
 ## Trocar o nome do site
 
