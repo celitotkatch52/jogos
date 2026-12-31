@@ -24,14 +24,14 @@ if [ "${FTP_TLS:-yes}" = yes ]; then
   fi
 fi
 abre="set cmd:fail-exit yes; set ssl:verify-certificate yes; set ssl:check-hostname yes; set ssl:ca-file $ca; set ftp:ssl-force ${FTP_TLS:-yes}; set ftp:ssl-protect-data yes; set net:max-retries 3; set net:timeout 30; open --env-password -u '$FTP_USUARIO' 'ftp://$FTP_HOST';"
-raiz=$(lftp -c "$abre cls -1") || { echo "Conversa com o servidor (a senha não aparece):"; lftp -c "debug 4; set net:max-retries 1; ${abre/set net:max-retries 3;/} cls -1" 2>&1 | grep -v "PASS" | tail -30 || true; exit 1; }
-if grep -qx 'www/\?' <<<"$raiz"; then
-  pasta=www/jogos
-  lftp -c "$abre cls -1 www" | grep -qx 'www/jogos/\?\|jogos/\?' || { echo "::error::Não achei a pasta www/jogos. Nada foi enviado."; exit 1; }
-elif grep -qxE 'jogos/?' <<<"$raiz"; then
+raiz=$(lftp -c "$abre cls -1 /") || { echo "Conversa com o servidor (a senha não aparece):"; lftp -c "debug 4; set net:max-retries 1; ${abre/set net:max-retries 3;/} cls -1 /" 2>&1 | grep -v "PASS" | tail -30 || true; exit 1; }
+if grep -qx '/\?www/\?' <<<"$raiz"; then
+  pasta=/www/jogos
+  lftp -c "$abre cls -1 /www/" | grep -qx '/\?\(www/\)\?jogos/\?' || { echo "::error::Não achei a pasta www/jogos. Nada foi enviado."; exit 1; }
+elif grep -qxE '/?jogos/?' <<<"$raiz"; then
   echo "::error::Este usuário parece enxergar o site oficial. Limite ele à pasta www/jogos. Nada foi enviado."; exit 1
 else
-  pasta=.
+  pasta=/
 fi
 echo "Enviando para: $pasta"
 lftp -c "$abre mirror --reverse --verbose --no-perms --exclude-glob .git/ --exclude-glob .github/ --exclude-glob README.md . $pasta"
