@@ -37,7 +37,7 @@ h1 { font: 400 clamp(26px, 7vw, 40px)/1.05 Bungee, sans-serif; color: var(--luz)
 </main>
 <script src="../conta.js"></script>
 <script>
-const $ = i => document.getElementById(i), NOMES = { 'jungle-rush': 'Jungle Rush', 'steel-rumble': 'Steel Rumble', vespeiro: 'Vespeiro', 'river-fury': 'River Fury', 'asas-de-combate': 'Asas de Combate' };
+const $ = i => document.getElementById(i), NOMES = { 'jungle-rush': 'Jungle Rush', 'steel-rumble': 'Steel Rumble', vespeiro: 'Vespeiro', 'river-fury': 'River Fury', 'asas-de-combate': 'Asas de Combate', bolotinha: 'Bolotinha' };
 const dura = s => { const m = Math.round(s / 60); return m < 1 ? 'menos de 1 min' : m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : ''); }, el = (t, x, c) => { const e = document.createElement(t); if (x !== undefined) e.textContent = x; if (c) e.className = c; return e; };
 let dados = null, qual = 'hoje';
 function pinta() {

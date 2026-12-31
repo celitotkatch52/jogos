@@ -6,12 +6,12 @@
 //  Gerente: a conta que está em GERENTES pode liberar senha nova para quem esqueceu.
 //  Só coloque ali um apelido que já tenha dono: php -r "echo hash('sha256','apelido');" (minúsculo, sem acento).
 // ============================================================
-const JOGOS = ['vespeiro-recorde', 'river-recorde', 'asas-recorde', 'steel-rumble', 'fuga-recorde', 'fuga-cofre', 'fuga-missoes', 'fuga-skin']; // o que acompanha a conta
+const JOGOS = ['vespeiro-recorde', 'river-recorde', 'asas-recorde', 'bolotinha-recorde', 'steel-rumble', 'fuga-recorde', 'fuga-cofre', 'fuga-missoes', 'fuga-skin']; // o que acompanha a conta
 const GERENTES = ['096b3764d961902778a5be89d855dba5968443126cd74effcd5280989e2673a6'];
 const TRAVA = "<?php exit; ?>\n", BISCOITO = 'fliperama', DURA = 31536000, MAX_SESSOES = 10, MAX_CONTAS = 5000;
 const FEIAS = '/(porra|caralh|merda|bucet|puta|viad|cuzao|foder|fodas|arromb|piroca|pintoduro|nazi|hitler|estupr)/';
 const RESERVADOS = '/(admin|gerente|jatoba|fliperama)/';
-const MAQUINAS = ['jungle-rush', 'steel-rumble', 'vespeiro', 'river-fury', 'asas-de-combate'], GUARDA_DIAS = 60; // do painel
+const MAQUINAS = ['jungle-rush', 'steel-rumble', 'vespeiro', 'river-fury', 'asas-de-combate', 'bolotinha'], GUARDA_DIAS = 60; // do painel
 
 header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store'); header('X-Content-Type-Options: nosniff');
 function diz($m, $c = 200) { http_response_code($c); echo json_encode($m, JSON_UNESCAPED_UNICODE); exit; }
@@ -69,7 +69,7 @@ if ($acao === 'criar') {
 }
 // o ranking sai dos recordes guardados nas contas; a conta pronta vale por 15 segundos
 if ($acao === 'ranking') {
-  $j = $p['jogo'] ?? ''; if (!in_array($j, ['river-recorde', 'asas-recorde', 'vespeiro-recorde'], true)) erro('Pedido desconhecido'); $arq = "$pasta/ranking-$j.php";
+  $j = $p['jogo'] ?? ''; if (!in_array($j, ['river-recorde', 'asas-recorde', 'bolotinha-recorde', 'vespeiro-recorde'], true)) erro('Pedido desconhecido'); $arq = "$pasta/ranking-$j.php";
   if (!is_file($arq) || time() - filemtime($arq) > 15) {
     $l = []; foreach (glob("$pasta/u-*.php") as $u) { $d = json_decode(substr((string)@file_get_contents($u), strlen(TRAVA)), true); $n = (int)($d['dados'][$j] ?? 0); if ($n > 0 && $n < 100000000) $l[] = ['apelido' => $d['apelido'], 'pontos' => $n]; }
     usort($l, function ($a, $b) { return $b['pontos'] - $a['pontos']; }); file_put_contents($arq, TRAVA . json_encode(array_slice($l, 0, 50), JSON_UNESCAPED_UNICODE), LOCK_EX);

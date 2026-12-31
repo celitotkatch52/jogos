@@ -6,7 +6,7 @@
 const Conta = (() => {
   const aqui = document.currentScript, SERVIDOR = new URL('conta.php', aqui.src).href, jogo = aqui.dataset.jogo || '';
   // como juntar quando dois aparelhos mudaram a mesma coisa
-  const REGRAS = { 'vespeiro-recorde': 'maior', 'river-recorde': 'maior', 'asas-recorde': 'maior', 'fuga-recorde': 'maior', 'fuga-cofre': 'soma', 'steel-rumble': 'steel', 'fuga-missoes': 'ultimo', 'fuga-skin': 'ultimo' };
+  const REGRAS = { 'vespeiro-recorde': 'maior', 'river-recorde': 'maior', 'asas-recorde': 'maior', 'bolotinha-recorde': 'maior', 'fuga-recorde': 'maior', 'fuga-cofre': 'soma', 'steel-rumble': 'steel', 'fuga-missoes': 'ultimo', 'fuga-skin': 'ultimo' };
   const CHAVES = Object.keys(REGRAS), pega = k => { try { return localStorage.getItem(k); } catch { return null; } }, poe = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { } };
   const lista = k => { try { return JSON.parse(pega(k)) || {}; } catch { return {}; } }, num = v => Math.max(0, Math.floor(+v) || 0), obj = v => { try { return JSON.parse(v) || {}; } catch { return {}; } };
   let estado = null, ocupado = false, avisa = () => { };
