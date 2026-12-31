@@ -7,6 +7,9 @@ jobs:
   luta:
     runs-on: ubuntu-latest
     timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix: { n: [1, 2, 3, 4, 5] }
     steps:
       - run: |
           npm i --silent playwright >/dev/null 2>&1; cat > /tmp/t.cjs <<'FIM'
