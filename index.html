@@ -54,6 +54,19 @@ footer p { display: table; margin: 0 auto; padding: 9px 16px; background: #05052
 footer a { color: var(--luz); font-weight: 700; display: inline-block; padding: 6px 0; }
 main { position: relative; z-index: 1; background-size: 100% calc(100% - 46px); background-repeat: no-repeat; }
 main { background-color: transparent; }
+/* ---- conta ---- */
+#conta { margin-top: 18px; font: 700 18px/1.2 Barlow, sans-serif; min-height: 48px; padding: 11px 22px; border-radius: 999px; border: 3px solid var(--luz); background: var(--tinta); color: var(--luz); cursor: pointer; max-width: 100%; }
+button:focus-visible, input:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+dialog { margin: auto; width: min(400px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 22px 20px 20px; border: 5px solid var(--luz); border-radius: 18px; background: var(--parede); color: var(--papel); }
+dialog::backdrop { background: #03031fd9; }
+dialog h2 { font-size: 25px; color: var(--luz); margin-bottom: 10px; overflow-wrap: anywhere; } dialog p { margin-bottom: 14px; }
+dialog label { display: block; font-weight: 700; margin-bottom: 14px; }
+dialog input { display: block; width: 100%; margin-top: 5px; padding: 12px 14px; font: 700 21px Barlow, sans-serif; color: var(--tinta); background: var(--papel); border: 3px solid var(--tinta); border-radius: 10px; }
+.quatro { letter-spacing: .5em; -webkit-text-security: disc; }
+dialog button { display: block; width: 100%; min-height: 48px; margin-top: 10px; padding: 11px 14px; font: 700 18px/1.2 Barlow, sans-serif; border-radius: 12px; border: 3px solid var(--tinta); background: #2626b4; color: var(--papel); cursor: pointer; }
+dialog button.sim { background: var(--luz); color: var(--tinta); } dialog button.leve { background: none; border-color: transparent; text-decoration: underline; } dialog button:disabled { opacity: .6; }
+#aviso { font-weight: 700; color: #ffd9d2; margin: 0; } #aviso.bom { color: #b8f5c4; } #aviso:not(:empty) { margin-bottom: 12px; }
+dialog [hidden] { display: none; }
 @media (prefers-reduced-motion: no-preference) { h1 { animation: pisca 7s infinite; } @keyframes pisca { 0%, 91%, 94%, 100% { opacity: 1; } 92.5% { opacity: .72; } } }
 </style>
 </head>
@@ -61,6 +74,7 @@ main { background-color: transparent; }
 <header>
   <h1>Fliperama Jatobá</h1>
   <p>Escolha uma máquina e jogue. Não precisa de ficha.</p>
+  <button id="conta" type="button">Entrar ou criar conta</button>
 </header>
 <main>
   <!-- Para pôr um jogo novo: copie uma máquina inteira (do <li> ao </li>), troque o endereço, a capa, os textos e as cores.
@@ -86,5 +100,45 @@ main { background-color: transparent; }
 <footer>
   <p>Jogos feitos em família.<br>Um oferecimento <a href="https://www.lojasjatoba.com.br/">Lojas Jatobá</a></p>
 </footer>
+<dialog id="janela" aria-labelledby="titulo"><form id="ficha" novalidate>
+  <h2 id="titulo"></h2><p id="texto"></p>
+  <label id="l-apelido"><span></span><input id="apelido" maxlength="12" autocomplete="username" autocapitalize="words" spellcheck="false"></label>
+  <label id="l-senha"><span></span><input id="senha" class="quatro" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+  <label id="l-nova"><span>Senha nova</span><input id="nova" class="quatro" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+  <p id="aviso" role="alert"></p>
+  <button class="sim" id="vai"></button><div id="opcoes"></div>
+</form></dialog>
+<script src="conta.js"></script>
+<script>
+// a janela da conta: cada tela diz o que mostra e o que o botão amarelo faz
+const $ = i => document.getElementById(i), janela = $('janela');
+const TELAS = {
+  criar: { titulo: 'Criar conta', texto: 'Seus recordes, gemas e robôs vão com você para qualquer aparelho. Não use seu nome completo.', apelido: 'Apelido', senha: 'Crie uma senha de 4 números', vai: 'Criar conta', faz: () => Conta.criar($('apelido').value, $('senha').value), outras: [['Já tenho conta', 'entrar']] },
+  entrar: { titulo: 'Entrar', texto: 'Esqueceu a senha? Peça uma nova para quem cuida do fliperama.', apelido: 'Apelido', senha: 'Senha de 4 números', vai: 'Entrar', faz: () => Conta.entrar($('apelido').value, $('senha').value), outras: [['Criar uma conta', 'criar']] },
+  minha: { titulo: () => 'Oi, ' + Conta.apelido + '!', texto: 'Seu progresso está guardado. Em outro aparelho, é só entrar com o mesmo apelido e senha.', vai: 'Jogar', faz: () => 'fecha', outras: [['Trocar a senha', 'trocar'], ['Liberar senha de alguém', 'liberar', () => Conta.gerente], ['Sair deste aparelho', 'sair'], ['Apagar minha conta', 'apagar']] },
+  trocar: { titulo: 'Trocar a senha', texto: 'Os outros aparelhos vão pedir a senha nova.', senha: 'Senha de agora', nova: true, vai: 'Trocar', faz: async () => { await Conta.trocar($('senha').value, $('nova').value); return ['minha', 'Senha trocada.']; }, outras: [['Voltar', 'minha']] },
+  liberar: { titulo: 'Liberar senha', texto: 'Escreva o apelido de quem esqueceu. A senha antiga para de funcionar.', apelido: 'Apelido da pessoa', vai: 'Criar senha nova', faz: async () => { const r = await Conta.liberar($('apelido').value); return ['liberar', 'Senha nova de ' + r.apelido + ': ' + r.nova + '. Depois de entrar, a pessoa pode trocar.']; }, outras: [['Voltar', 'minha']] },
+  sair: { titulo: 'Sair deste aparelho?', texto: 'Seu progresso continua guardado na conta.', vai: 'Sair', faz: () => Conta.sair(), outras: [['Voltar', 'minha']] },
+  apagar: { titulo: 'Apagar a conta?', texto: 'Some o apelido e todo o progresso guardado nela. Não tem volta. Recordes que já estão no ranking do Jungle Rush ficam lá.', senha: 'Sua senha', vai: 'Apagar para sempre', faz: () => Conta.apagar($('senha').value), outras: [['Voltar', 'minha']] },
+};
+let tela;
+function abre(qual, aviso = '', deixa) {
+  tela = TELAS[qual]; $('titulo').textContent = typeof tela.titulo === 'function' ? tela.titulo() : tela.titulo; $('texto').textContent = tela.texto; $('vai').textContent = tela.vai;
+  for (const c of ['apelido', 'senha', 'nova']) { $('l-' + c).hidden = !tela[c]; if (tela[c] && c !== 'nova') $('l-' + c).firstElementChild.textContent = tela[c]; if (c !== 'apelido' || !deixa) $(c).value = ''; }
+  $('aviso').textContent = aviso; $('aviso').className = aviso ? 'bom' : '';
+  $('opcoes').replaceChildren(...[...tela.outras.filter(o => !o[2] || o[2]()), ...(qual === 'criar' || qual === 'entrar' ? [['Agora não', '']] : [])].map(([t, v]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'leve'; b.textContent = t; b.onclick = () => v ? abre(v, '', v === 'criar' || v === 'entrar') : janela.close(); return b; }));
+  if (!janela.open) janela.showModal(); janela.scrollTop = 0;
+}
+$('ficha').onsubmit = async e => {
+  e.preventDefault(); if ($('vai').disabled) return; $('vai').disabled = true; $('aviso').textContent = ''; $('aviso').className = '';
+  try { const r = await tela.faz(); if (Array.isArray(r)) abre(...r); else janela.close(); }
+  catch (x) { $('aviso').textContent = x.status ? x.message : 'Sem conexão com o fliperama. Tente de novo.'; }
+  $('vai').disabled = false;
+};
+for (const c of ['senha', 'nova']) $(c).oninput = () => { $(c).value = $(c).value.replace(/\D/g, ''); };
+const pinta = () => { $('conta').textContent = Conta.apelido ? 'Oi, ' + Conta.apelido + '!' : 'Entrar ou criar conta'; };
+Conta.escuta(pinta); pinta(); $('conta').onclick = () => abre(Conta.apelido ? 'minha' : 'criar');
+const traz = () => Conta.sincroniza(() => true).then(pinta).catch(() => { }); traz(); addEventListener('pageshow', e => { if (e.persisted) { pinta(); traz(); } });
+</script>
 </body>
 </html>
