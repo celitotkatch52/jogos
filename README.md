@@ -33,3 +33,8 @@ O nome também está desenhado em `capas/convite.jpg`.
 1. Crie uma pasta com o jogo.
 2. Ponha a capa em `capas/` (640 por 800).
 3. No `index.html`, copie uma máquina inteira e troque o endereço, a capa, os textos e as cores.
+
+## Repetidor
+
+A pasta `repetidor/` não vai para o site. É um programinha em Node, instalado à parte, que repassa a luta
+quando a rede não deixa um celular falar direto com o outro.
