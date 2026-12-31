@@ -15,7 +15,7 @@ const Rede = (() => {
   const paraComando = n => Object.fromEntries(BOTOES.map((b, i) => [b, n >> i & 1]));
 
   const DO_AMIGO = ['versao', 'pronto', 'comeca', 'pausa'];
-  let sala = null, pc = null, canal = null, vez = 0, ligado = false, ouvinte = () => { }, ultima = 0, tentativas = 0, inicioVez = 0, relogio = 0, falhas = 0, idas = [], amigoPausou = false, turno = 0, laco = 0, jaLigou = false;
+  let sala = null, pc = null, canal = null, vez = 0, ligado = false, ouvinte = () => { }, ultima = 0, tentativas = 0, inicioVez = 0, relogio = 0, falhas = 0, idas = [], amigoPausou = false, turno = 0, laco = 0, jaLigou = false, ajuda = [];
   let n = 0, meus = [], dele = [], minhaFolga = 0, folgaDele = 0, pulou = 0, provas = new Map(), provasDele = new Map();
 
   const cru = t => { if (canal && canal.readyState === 'open') try { canal.send(t); } catch { } };
@@ -31,7 +31,7 @@ const Rede = (() => {
     const eu = ++turno; larga(); sala = null; tentativas = falhas = vez = 0; jaLigou = false; let r;
     try { r = await pede(pedido); } catch { if (eu === turno) ouvinte({ t: 'semrede' }); return; }
     if (eu !== turno) return; if (r.erro) return ouvinte({ t: 'erro', motivo: r.erro });
-    sala = { codigo: r.codigo, chave: r.chave, lado: r.lado }; inicioVez = performance.now(); ouvinte({ t: 'sala', codigo: r.codigo, lado: r.lado }); olha(eu);
+    sala = { codigo: r.codigo, chave: r.chave, lado: r.lado }; ajuda = Array.isArray(r.ajuda) ? r.ajuda : []; inicioVez = performance.now(); ouvinte({ t: 'sala', codigo: r.codigo, lado: r.lado }); olha(eu);
   }
   async function olha(eu, l = ++laco) { // de segundo em segundo, vê se tem recado; quando a ligação sai, para de olhar
     clearTimeout(relogio); if (eu !== turno || l !== laco || !sala || ligado) return;
@@ -44,11 +44,11 @@ const Rede = (() => {
     if (eu === turno && l === laco && sala && !ligado) relogio = setTimeout(olha, 1000, eu, l);
   }
   function nova() {
-    larga(); const p = pc = new RTCPeerConnection({ iceServers: AJUDA }); inicioVez = performance.now();
+    larga(); const p = pc = new RTCPeerConnection({ iceServers: [...AJUDA, ...ajuda] }); inicioVez = performance.now();
     p.onconnectionstatechange = () => { if (p === pc && p.connectionState === 'failed') perdeu(); }; return p;
   }
   // espera o celular descobrir seus endereços, para mandar tudo num recado só
-  const pronta = p => new Promise(ok => { if (p.iceGatheringState === 'complete') return ok(); const t = setTimeout(ok, 2500); p.addEventListener('icegatheringstatechange', () => { if (p.iceGatheringState === 'complete') { clearTimeout(t); ok(); } }); });
+  const pronta = p => new Promise(ok => { if (p.iceGatheringState === 'complete') return ok(); const t = setTimeout(ok, 3000); p.addEventListener('icegatheringstatechange', () => { if (p.iceGatheringState === 'complete') { clearTimeout(t); ok(); } }); });
   async function chama(eu) { // quem criou a sala chama
     if (++tentativas > MAX_TENTATIVAS) { pede({ acao: 'sair', codigo: sala.codigo, chave: sala.chave }).catch(() => { }); fecha(); return ouvinte({ t: 'bloqueado' }); }
     if (tentativas === 1) ouvinte({ t: 'ligando' });
@@ -128,6 +128,6 @@ const Rede = (() => {
       const p = [luta.a, luta.b].map(r => [r.x, r.y, r.vida, r.energia, r.guarda].map(v => Math.round(v * 1000)).join(':') + r.estado).join('|');
       provas.set(n, p); cru('c' + n + ',' + p); confere(n);
     },
-    _teste: { cai() { if (pc) { pc.close(); perdeu(); } }, get n() { return n; }, get idas() { return idas; } },
+    _teste: { cai() { if (pc) { pc.close(); perdeu(); } }, get n() { return n; }, get idas() { return idas; }, get pc() { return pc; } },
   };
 })();
