@@ -95,6 +95,11 @@ dialog [hidden] { display: none; }
       <div class="corpo"><div class="vidro"><img src="capas/vespeiro.jpg" width="640" height="800" alt="Uma nave atirando numa vespa-rainha gigante no espaço"></div><div class="painel"><i class="alavanca"></i><span class="jogar">Jogar</span></div></div>
       <div class="base">Pilote a nave e derrube a rainha da colmeia.<small>Um jogador</small></div>
     </a></li>
+    <li class="maq" style="--c:#e0402c;--l:#14566a"><a href="rasante/">
+      <div class="topo"><h2>Rasante</h2></div>
+      <div class="corpo"><div class="vidro"><img src="capas/rasante.jpg" width="640" height="800" alt="Um hidroavião vermelho explodindo uma ponte sobre um rio na floresta"></div><div class="painel"><i class="alavanca"></i><span class="jogar">Jogar</span></div></div>
+      <div class="base">Suba o rio, exploda as pontes e abasteça no caminho.<small>Um jogador, com ranking</small></div>
+    </a></li>
   </ul>
 </main>
 <footer>
@@ -113,7 +118,7 @@ dialog [hidden] { display: none; }
 // a janela da conta: cada tela diz o que mostra e o que o botão amarelo faz
 const $ = i => document.getElementById(i), janela = $('janela');
 const TELAS = {
-  criar: { titulo: 'Criar conta', texto: 'Seus recordes, gemas e robôs vão com você para qualquer aparelho. Não use seu nome completo.', apelido: 'Apelido', senha: 'Crie uma senha de 4 números', vai: 'Criar conta', faz: () => Conta.criar($('apelido').value, $('senha').value), outras: [['Já tenho conta', 'entrar']] },
+  criar: { titulo: 'Criar conta', texto: 'Seus recordes, gemas e robôs vão com você para qualquer aparelho. O apelido aparece no ranking: não use seu nome completo.', apelido: 'Apelido', senha: 'Crie uma senha de 4 números', vai: 'Criar conta', faz: () => Conta.criar($('apelido').value, $('senha').value), outras: [['Já tenho conta', 'entrar']] },
   entrar: { titulo: 'Entrar', texto: 'Esqueceu a senha? Peça uma nova para quem cuida do fliperama.', apelido: 'Apelido', senha: 'Senha de 4 números', vai: 'Entrar', faz: () => Conta.entrar($('apelido').value, $('senha').value), outras: [['Criar uma conta', 'criar']] },
   minha: { titulo: () => 'Oi, ' + Conta.apelido + '!', texto: 'Seu progresso está guardado. Em outro aparelho, é só entrar com o mesmo apelido e senha.', vai: 'Jogar', faz: () => 'fecha', outras: [['Trocar a senha', 'trocar'], ['Liberar senha de alguém', 'liberar', () => Conta.gerente], ['Sair deste aparelho', 'sair'], ['Apagar minha conta', 'apagar']] },
   trocar: { titulo: 'Trocar a senha', texto: 'Os outros aparelhos vão pedir a senha nova.', senha: 'Senha de agora', nova: true, vai: 'Trocar', faz: async () => { await Conta.trocar($('senha').value, $('nova').value); return ['minha', 'Senha trocada.']; }, outras: [['Voltar', 'minha']] },

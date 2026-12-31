@@ -6,7 +6,7 @@
 const Conta = (() => {
   const aqui = document.currentScript, SERVIDOR = new URL('conta.php', aqui.src).href, jogo = aqui.dataset.jogo || '';
   // como juntar quando dois aparelhos mudaram a mesma coisa
-  const REGRAS = { 'vespeiro-recorde': 'maior', 'fuga-recorde': 'maior', 'fuga-cofre': 'soma', 'steel-rumble': 'steel', 'fuga-missoes': 'ultimo', 'fuga-skin': 'ultimo' };
+  const REGRAS = { 'vespeiro-recorde': 'maior', 'rasante-recorde': 'maior', 'fuga-recorde': 'maior', 'fuga-cofre': 'soma', 'steel-rumble': 'steel', 'fuga-missoes': 'ultimo', 'fuga-skin': 'ultimo' };
   const CHAVES = Object.keys(REGRAS), pega = k => { try { return localStorage.getItem(k); } catch { return null; } }, poe = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { } };
   const lista = k => { try { return JSON.parse(pega(k)) || {}; } catch { return {}; } }, num = v => Math.max(0, Math.floor(+v) || 0), obj = v => { try { return JSON.parse(v) || {}; } catch { return {}; } };
   let estado = null, ocupado = false, avisa = () => { };
@@ -62,6 +62,7 @@ const Conta = (() => {
   return {
     get apelido() { return pega('fliperama-conta'); }, get gerente() { return !!(estado && estado.gerente); }, escuta(fn) { avisa = fn; }, sincroniza, pega,
     async criar(apelido, senha) { await abre(await pede({ acao: 'criar', apelido, senha }), true); }, async entrar(apelido, senha) { await abre(await pede({ acao: 'entrar', apelido, senha }), false); },
+    async ranking(jogo) { return (await pede({ acao: 'ranking', jogo })).lista; },
     async sair() { await sincroniza().catch(() => { }); await pede({ acao: 'sair' }).catch(e => { if (e.status !== 401) throw e; }); fecha(); },
     async apagar(senha) { await pede({ acao: 'apagar', senha }); fecha(); }, trocar: (senha, nova) => pede({ acao: 'trocar', senha, nova }), liberar: apelido => pede({ acao: 'liberar', apelido }),
   };

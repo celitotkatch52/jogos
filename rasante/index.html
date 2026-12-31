@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Rasante</title>
+<meta name="description" content="Suba o rio voando baixo, exploda as pontes e não deixe o combustível acabar.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0c2a2e">
+<link rel="icon" href="../capas/icone.svg" type="image/svg+xml">
+<style>
+@font-face { font-family: Bungee; src: url(../fontes/bungee.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Barlow; font-weight: 700; src: url(../fontes/barlow-700.woff2) format('woff2'); font-display: swap; }
+:root { color-scheme: dark; --tinta: #0c1d22; --creme: #fff3d6; --brasa: #ff5a36; --sol: #ffc53d; }
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; background: var(--tinta); }
+body { font: 700 17px/1.4 Barlow, sans-serif; color: var(--creme); display: grid; place-items: center; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#jogo { position: relative; height: 100dvh; width: min(100vw, 64dvh); overflow: hidden; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+#placar { position: absolute; inset: 0 0 auto; padding: calc(8px + env(safe-area-inset-top)) 12px 10px; display: grid; grid-template-columns: 1fr auto auto; gap: 4px 14px; align-items: center; background: linear-gradient(#0c1d22e6 70%, #0c1d2200); pointer-events: none; font-variant-numeric: tabular-nums; }
+#pontos { font: 24px/1 Bungee, sans-serif; } #vidas { color: var(--sol); }
+#pausa { pointer-events: auto; font: inherit; color: inherit; background: none; border: 2px solid #fff3d680; border-radius: 9px; min-width: 44px; min-height: 36px; cursor: pointer; }
+#tanque { grid-column: 1 / -1; display: flex; align-items: center; gap: 9px; font-size: 15px; }
+#tanque i { flex: 1; height: 15px; padding: 2px; border: 2px solid var(--creme); border-radius: 5px; background: var(--tinta); } #tanque b { display: block; height: 100%; width: 100%; border-radius: 2px; background: var(--sol); transform-origin: left; }
+#tanque.pouco b { background: var(--brasa); } #tanque.pouco { color: #ffb09e; }
+#tiro { position: absolute; right: 14px; bottom: calc(22px + env(safe-area-inset-bottom)); width: 104px; height: 104px; border-radius: 50%; border: 4px solid var(--creme); background: #ff5a36c9; color: #fff; font: 20px/1 Bungee, sans-serif; touch-action: none; }
+#tiro.ja { transform: scale(.93); background: var(--brasa); } @media (hover: hover) and (pointer: fine) { #tiro { display: none; } }
+#recado { position: absolute; left: 0; right: 0; top: 27%; text-align: center; font: 25px/1.15 Bungee, sans-serif; text-shadow: 0 3px 0 var(--tinta), 0 0 12px var(--tinta); pointer-events: none; opacity: 0; transition: opacity .25s; } #recado.vai { opacity: 1; }
+.tela { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 12px; padding: 24px 22px calc(26px + env(safe-area-inset-bottom)); text-align: center; background: linear-gradient(#0c1d2200 30%, #0c1d22d9 66%); overflow: auto; touch-action: pan-y; }
+#fim, #parado { justify-content: safe center; background: #0c1d22db; } [hidden] { display: none !important; }
+h1 { position: absolute; top: 13%; left: 0; right: 0; font: clamp(44px, 12.5dvw, 74px)/1 Bungee, sans-serif; color: var(--sol); text-shadow: 0 3px 0 #b8321a, 0 6px 0 #b8321a, 0 9px 0 var(--tinta); } @media (min-aspect-ratio: 64/100) { h1 { font-size: 8dvh; } }
+h2 { font: 30px/1.1 Bungee, sans-serif; color: var(--sol); } .tela p { max-width: 34ch; text-wrap: balance; } .grande { font: 44px/1 Bungee, sans-serif; }
+.b { font: 23px/1 Bungee, sans-serif; min-height: 58px; padding: 16px 38px 14px; border: 0; border-radius: 13px; background: var(--brasa); color: #fff; box-shadow: 0 6px 0 #a52c12; cursor: pointer; } .b:active { transform: translateY(4px); box-shadow: 0 2px 0 #a52c12; }
+.l { font: inherit; color: inherit; background: none; border: 0; min-height: 44px; padding: 8px 14px; text-decoration: underline; cursor: pointer; } a.l { display: inline-grid; place-items: center; }
+button:focus-visible, a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+ol { list-style: none; padding: 0; width: min(100%, 300px); } li { display: flex; gap: 10px; padding: 5px 10px; font-variant-numeric: tabular-nums; } li span:nth-child(2) { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } li:nth-child(odd) { background: #fff3d614; } li.eu { background: var(--sol); color: var(--tinta); border-radius: 6px; }
+</style>
+</head>
+<body>
+<main id="jogo">
+  <canvas id="c" aria-label="Área do jogo"></canvas>
+  <div id="placar" hidden><span id="pontos">0</span><span id="vidas"></span><button id="pausa" aria-label="Pausar">II</button><div id="tanque">Combustível<i><b></b></i></div></div>
+  <div id="recado" role="status"></div>
+  <button id="tiro" hidden>Tiro</button>
+  <section class="tela" id="abre"><h1>Rasante</h1>
+    <p id="ajuda"></p><button class="b" id="joga">Voar</button><p id="melhor"></p><button class="l som"></button></section>
+  <section class="tela" id="parado" hidden><h2>Pausa</h2><button class="b" id="segue">Continuar</button><button class="l som"></button><button class="l" id="larga">Encerrar o voo</button></section>
+  <section class="tela" id="fim" hidden><h2 id="t-fim"></h2><div class="grande" id="p-fim"></div><p id="d-fim"></p><ol id="lista"></ol><p id="convite"></p><button class="b" id="outra">Voar de novo</button><a class="l" href="../">Voltar ao fliperama</a></section>
+</main>
+<script>
+// ============================================================
+//  RASANTE — um hidroavião subindo um rio da Amazônia, no espírito dos jogos de rio dos anos 80.
+//  Tudo é desenhado e tocado por código. Para mudar o jeito do jogo, comece por REGRAS.
+// ============================================================
+const REGRAS = {
+  vidas: 3, vidaExtraACada: 10000,
+  velocidade: 80, devagar: 50, depressa: 132, aceleraPorTrecho: 3, aceleraNoMaximo: 34, // pontos da tela por segundo
+  curva: 118,              // rapidez para os lados
+  gasta: 3.9, abastece: 66, // do tanque de 100, por segundo
+  cadencia: .17, tirosNaTela: 4,
+  trecho: 1300,            // distância entre as pontes
+};
+const VALE = { barco: 30, heli: 60, balao: 70, jato: 100, tanque: 80, ponte: 500, caminhao: 250 };
+const LUZES = [ // cada trecho tem uma hora do dia
+  { nome: 'Manhã no rio', agua: ['#1b6f86', '#2683968', '#3fa3a6'], mata: ['#0f3a2c', '#1c5a33', '#2f7d3a', '#57a043', '#8fc455'], areia: ['#d9b872', '#f2dc9c'], brilho: '#8fdcd2', veu: null },
+  { nome: 'Sol a pino', agua: ['#155fa0', '#1f78b8', '#3fa0cf'], mata: ['#123d1f', '#23642a', '#3d8a31', '#6bae3c', '#a8d154'], areia: ['#e3bd6a', '#fbe7a6'], brilho: '#a9e4f5', veu: null },
+  { nome: 'Fim de tarde', agua: ['#7a3558', '#a34a5a', '#d9795a'], mata: ['#26202f', '#3f3437', '#61503a', '#8f7440', '#c99a4b'], areia: ['#d98a56', '#f7bd78'], brilho: '#ffd08a', veu: null },
+  { nome: 'Noite de lua', agua: ['#0e1f47', '#16305f', '#28508a'], mata: ['#0a1524', '#10263a', '#183d4a', '#255c5d', '#3c8078'], areia: ['#5f6c86', '#8f9db0'], brilho: '#b9d3ff', veu: null },
+];
+LUZES[0].agua[1] = '#268396';
+const $ = i => document.getElementById(i), W = 180, tela = $('c'), g = tela.getContext('2d'); let H = 320; const ALTO = matchMedia('(pointer: coarse)').matches ? 96 : 62; // altura do avião na tela: no celular, acima do botão de tiro
+const pega = k => { try { return localStorage.getItem(k); } catch { return null; } }, poe = (k, v) => { try { localStorage.setItem(k, v); } catch { } };
+const lim = (v, a, b) => Math.min(b, Math.max(a, v)), mist = (a, b, t) => a + (b - a) * t, suave = t => t * t * (3 - 2 * t), num = n => n.toLocaleString('pt-BR');
+const sorte = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const mexe = (x, y) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+
+/* ---------- o rio: sempre o mesmo, para dar para aprender ---------- */
+const L = REGRAS.trecho, PASSO = 65, rios = new Map();
+function rio(i) {
+  if (rios.has(i)) return rios.get(i); if (rios.size > 6) rios.delete(rios.keys().next().value);
+  const r = sorte((i + 3) * 7919), dif = Math.min(1, i / 12), n = L / PASSO, P = []; let ilha = 0;
+  for (let k = 0; k <= n; k++) {
+    if (k <= 1 || k >= n - 1) { P.push({ c: 90, w: i === 0 && k <= 1 ? 62 : 27, m: 0 }); continue; }
+    const a = P[k - 1]; if (!ilha && k < n - 5 && k > (i ? 2 : 6) && r() < .22 + dif * .12) ilha = 3 + (r() * 2 | 0);
+    let w = ilha ? 76 + r() * 6 : mist(48, 27, dif * r()) + r() * 26, c = 90 + (r() - .5) * 2 * (82 - w); c = lim(c, w + 8, W - w - 8);
+    // nenhuma margem anda mais do que o avião consegue acompanhar
+    const me = lim(c - w, a.c - a.w - 28, a.c - a.w + 28), md = lim(c + w, a.c + a.w - 28, a.c + a.w + 28); c = (me + md) / 2; w = (md - me) / 2;
+    const m = ilha > 1 && w > 64 ? mist(15, 24, r()) : 0; if (ilha) ilha--; P.push({ c, w, m });
+  }
+  for (let k = n - 2; k > 1; k--) { const a = P[k + 1], b = P[k], me = lim(b.c - b.w, a.c - a.w - 30, a.c - a.w + 30), md = lim(b.c + b.w, a.c + a.w - 30, a.c + a.w + 30); b.c = (me + md) / 2; b.w = (md - me) / 2; if (b.w < 64) b.m = 0; }
+  const e = new Float32Array(L * 4);
+  for (let y = 0; y < L; y++) {
+    const k = y / PASSO | 0, t = suave(y % PASSO / PASSO), a = P[k], b = P[k + 1], c = mist(a.c, b.c, t), w = mist(a.w, b.w, t), m = mist(a.m, b.m, t), o = Math.sin((y + i * L) * .11) * 1.5;
+    e[y * 4] = c - w + o; e[y * 4 + 1] = c + w + o; e[y * 4 + 2] = m > 4 ? c - m : 999; e[y * 4 + 3] = m > 4 ? c + m : -999;
+  }
+  // o que mora no trecho
+  const coisas = [], tanques = i < 6 ? [.17, .47, .77] : [.25, .7], onde = (y, folga) => { const q = y * 4, tem = e[q + 2] < 900; let a = e[q] + folga, b = e[q + 1] - folga; if (tem) r() < .5 ? b = e[q + 2] - folga : a = e[q + 3] + folga; return a < b ? mist(a, b, r()) : (a + b) / 2; };
+  const ty = tanques.map(t => Math.round(t * L + r() * 60)); for (const y of ty) coisas.push({ t: 'tanque', x: onde(y, 13), y: y + i * L });
+  for (let y = i ? 150 : 230; y < L - 130; y += mist(62, 40, dif) + r() * 26) {
+    const yy = Math.round(y); if (ty.some(t => Math.abs(t - yy) < 34)) continue;
+    const s = r(), t = i > 1 && s > .86 ? 'jato' : i > 2 && s > .7 ? 'balao' : s > .4 ? 'heli' : 'barco', lado = r() < .5 ? -1 : 1;
+    coisas.push({ t, y: yy + i * L, x: t === 'jato' ? (lado > 0 ? -20 : W + 20) : onde(yy, t === 'barco' ? 15 : 13), lado, v: t === 'jato' ? 95 + dif * 45 : r() < .25 + dif * .6 ? (t === 'heli' ? 26 : t === 'barco' ? 17 : 12) * (1 + dif * .7) : 0, atira: t === 'heli' && i > 4 && r() < .5 ? 1 + r() : 0 });
+  }
+  const p = L - 34; coisas.push({ t: 'ponte', x: 90, y: p + i * L, l: e[p * 4], r: e[p * 4 + 1], cam: r() < .3 + dif * .4, camx: -30 });
+  const s = { i, e, coisas }; rios.set(i, s); return s;
+}
+const beira = y => { y = Math.max(0, Math.floor(y)); const s = rio(y / L | 0).e, q = y % L * 4; return [s[q], s[q + 1], s[q + 2], s[q + 3]]; };
+const seco = (x, y) => { const [l, r, a, b] = beira(y); return x < l || x > r || x > a && x < b; };
+
+/* ---------- o chão, pintado ponto a ponto em pedaços ---------- */
+const FATIA = 50, fatias = new Map(), cor = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const paleta = LUZES.map(l => ({ agua: l.agua.map(cor), mata: l.mata.map(cor), areia: l.areia.map(cor) })), IPE = [[[186, 120, 20], [240, 180, 40], [255, 221, 90]], [[110, 40, 120], [170, 70, 170], [222, 130, 210]]];
+function fatia(n) {
+  let f = fatias.get(n); if (f) return f; f = document.createElement('canvas'); f.width = W; f.height = FATIA; const q = f.getContext('2d'), d = q.createImageData(W, FATIA), D = 9, B = {}, em = y => B[y] ??= beira(y), chao = (x, y) => { const [l, r, a, b] = em(y); return x < l || x > r || x > a && x < b; };
+  for (let j = 0; j < FATIA; j++) {
+    const y = n * FATIA + FATIA - 1 - j, i = y / L | 0, p = paleta[i % 4], [l, r, a, b] = em(y), rua = Math.abs(y % L - (L - 34));
+    for (let x = 0; x < W; x++) {
+      const terra = Math.max(l - x, x - r, Math.min(x - a, b - x)), z = mexe(x, y); let c;
+      if (rua < 9 && terra > 0) c = rua > 6 ? [92, 60, 40] : z > .85 ? [150, 100, 62] : rua < 1 && (x >> 3) % 2 ? [226, 196, 140] : [168, 116, 74];
+      else if (terra <= 0) { let fundo = -terra; for (const k of [2, 4, 7, 11]) if (k < fundo && (chao(x, y + k) || chao(x, y - k))) { fundo = k; break; } fundo += (z - .5) * 5; c = fundo < 4 ? p.agua[2] : fundo < 12 ? p.agua[1] : p.agua[0]; }
+      else if (terra < 3.2 + mexe(x >> 2, y >> 2) * 1.8 || !chao(x, y + 3) || !chao(x, y - 3)) c = p.areia[z > .35 ? 1 : 0];
+      else { // copas vistas de cima: cada célula tem uma árvore com luz do lado de cima e da esquerda
+        const cx = Math.floor(x / D), cy = Math.floor(y / D); let m = 1e9, mx = 0, my = 0, h = 0;
+        for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) { const k = mexe(cx + u, cy + v), ax = (cx + u + .2 + k * .6) * D, ay = (cy + v + .2 + mexe(cy + v, cx + u + 91) * .6) * D, w = (x - ax) ** 2 + (y - ay) ** 2 - k * 12; if (w < m) { m = w; mx = x - ax; my = y - ay; h = mexe(cx + u + 500, cy + v); } }
+        const raio = Math.sqrt(Math.max(0, m)), luz = 2.4 + (my - mx) * .33 - raio * .22 + (z - .5) * 1.1 + (h - .5) * .9, t = raio > 5.6 ? 0 : lim(Math.round(luz), 0, 4), ipe = h > .975 ? IPE[0] : h < .012 ? IPE[1] : null; c = ipe && t && i % 4 !== 3 ? ipe[lim(t - 1, 0, 2)] : p.mata[t];
+      }
+      const k = (j * W + x) * 4; d.data[k] = c[0]; d.data[k + 1] = c[1]; d.data[k + 2] = c[2]; d.data[k + 3] = 255;
+    }
+  }
+  q.putImageData(d, 0, 0); fatias.set(n, f); for (const k of fatias.keys()) if (k < n - 14 || k > n + 14) fatias.delete(k); return f;
+}
+
+/* ---------- desenhos ---------- */
+const TINTAS = { k: '#1a1420', r: '#e0402c', R: '#a8261c', w: '#fff3d6', c: '#8fe0f0', b: '#2b6f9c', y: '#ffc53d', o: '#f08a24', g: '#4b5a66', G: '#8697a3', m: '#7a4a2a', M: '#b07742', v: '#2f8f6f', V: '#62c79a', p: '#7b4bb0', P: '#b98be0' };
+function pinta(linhas, espelha) { const n = espelha ? linhas[0].length * 2 - 1 : Math.max(...linhas.map(l => l.length)), f = document.createElement('canvas'); f.width = n; f.height = linhas.length; const q = f.getContext('2d'); linhas.forEach((l, y) => { for (let x = 0; x < l.length; x++) if (TINTAS[l[x]]) { q.fillStyle = TINTAS[l[x]]; q.fillRect(x, y, 1, 1); if (espelha) q.fillRect(n - 1 - x, y, 1, 1); } }); return f; }
+const ART = {
+  aviao: pinta(['       k', '      ky', '      kr', '     krr', '     kcc', '  kk kbc', ' krrkkbb', 'krrrrrrr', 'krwwrrrw', 'kRRRRRRr', ' kkykkRr', '   k  kr', '      kr', '      kr', '    kkrw', '   krrrr', '   kRRkk', '    kk  '], true),
+  barco: pinta(['         k', '        kwk', '     kkkkwkk', '     kwwwwwk', '   kkkcwcwck', '   kwwwwwwwkkkk', 'kkkkkkkkkkkkkkkkkkkkk', 'kvvvvvvvvvvvvvvvvvvvk', ' kVVVVVVVVVVVVVVVVVk', '  kvvvvvvvvvvvvvvvk', '   kkkkkkkkkkkkkkk']),
+  heli: pinta(['          k', '        kkkkk', '       kppppkk', 'kk    kpPPPpcck', 'kPkkkkkpPPpcccck', 'kppppppppPppcccpk', ' kkkkkkkppppppppk', '       kkppppkkk', '         k  k', '       kkkkkkkk']),
+  jato: pinta(['kk', 'kGk        kkk', 'kGGkkkkkkkkcbck', 'krGGGGGGGGGGGGGkk', 'kggggwwwwwgggggggk', ' kkkkkkwwwwkkkkkk', '      kkGGk', '       kkk']),
+  balao: pinta(['    kkk', '  kkooo', ' kyyoow', ' kyyoow', 'kyyyooo', 'kyyyooo', 'kyyyooo', ' kyyooo', ' kyyoor', '  kyyor', '   kkyo', '    k k', '     k ', '    kkk', '    kMM', '    kmm', '     kk'], true),
+  caminhao: pinta([' kkkkkkkkkkk', ' kMMMMMMMMMkkkk', ' kmMmMmMmMmkrrck', ' kmmmmmmmmmkrrrrk', ' kkkkkkkkkkkkkkkk', '  kgk     kgk']),
+};
+const espelho = f => { const e = document.createElement('canvas'); e.width = f.width; e.height = f.height; const q = e.getContext('2d'); q.translate(f.width, 0); q.scale(-1, 1); q.drawImage(f, 0, 0); return e; }; const VIRA = {}; for (const k in ART) VIRA[k] = espelho(ART[k]);
+ART.tanque = (() => { const f = document.createElement('canvas'); f.width = 18; f.height = 28; const q = f.getContext('2d'), R = (c, x, y, w, h) => { q.fillStyle = TINTAS[c] || c; q.fillRect(x, y, w, h); }; R('k', 0, 2, 18, 24); R('k', 2, 0, 14, 28); R('M', 1, 3, 16, 22); for (let y = 6; y < 26; y += 5) R('m', 1, y, 16, 1); R('k', 3, 3, 12, 22); R('w', 4, 4, 10, 20); R('r', 4, 4, 10, 4); R('r', 4, 20, 10, 4); R('w', 5, 4, 2, 4); R('w', 5, 20, 2, 4); [[8, 9, 2, 2], [7, 11, 4, 2], [6, 13, 6, 4], [7, 17, 4, 1]].forEach(a => R('b', ...a)); R('c', 7, 13, 1, 2); return f; })();
+const TAM = { barco: [21, 11], heli: [17, 10], jato: [18, 7], balao: [13, 16], tanque: [18, 28] };
+
+/* ---------- som e música ---------- */
+let ac, mesa, trilha, motor, mudo = pega('rasante-mudo') === '1', chiado;
+function ligaSom() {
+  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } mesa = ac.createGain(); const comp = ac.createDynamicsCompressor(); mesa.connect(comp).connect(ac.destination); trilha = ac.createGain(); trilha.gain.value = .5; trilha.connect(mesa);
+    chiado = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = chiado.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const o = ac.createOscillator(), o2 = ac.createOscillator(), f = ac.createBiquadFilter(), v = ac.createGain(); o.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 340; v.gain.value = 0; o.connect(f); o2.connect(f); f.connect(v).connect(mesa); o.start(); o2.start(); motor = { o, o2, f, v }; }
+  ac.resume(); mesa.gain.value = mudo ? 0 : .8;
+}
+function nota(tipo, f0, f1, dur, vol, quando = ac?.currentTime, para = mesa) { if (!ac) return; const o = ac.createOscillator(), v = ac.createGain(); o.type = tipo; o.frequency.setValueAtTime(f0, quando); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, quando + dur); v.gain.setValueAtTime(vol, quando); v.gain.exponentialRampToValueAtTime(.001, quando + dur); o.connect(v).connect(para); o.start(quando); o.stop(quando + dur + .02); }
+function ruido(freq, dur, vol, tipo = 'lowpass', quando = ac?.currentTime, para = mesa) { if (!ac) return; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), v = ac.createGain(); s.buffer = chiado; f.type = tipo; f.frequency.setValueAtTime(freq, quando); if (tipo === 'lowpass') f.frequency.exponentialRampToValueAtTime(60, quando + dur); v.gain.setValueAtTime(vol, quando); v.gain.exponentialRampToValueAtTime(.001, quando + dur); s.connect(f).connect(v).connect(para); s.start(quando, Math.random() * .5); s.stop(quando + dur); }
+const Som = {
+  tiro: () => nota('square', 980, 220, .09, .1), estoura: () => { ruido(1800, .35, .5); nota('triangle', 180, 45, .3, .3); }, ponte: () => { ruido(2600, 1, .8); nota('sine', 130, 28, .9, .6); [0, .12, .26].forEach(t => ruido(900, .4, .4, 'lowpass', ac?.currentTime + t)); },
+  bebe: n => nota('triangle', 330 + n * 6, 380 + n * 6, .07, .22), alarme: () => { nota('square', 740, 740, .09, .09); nota('square', 554, 554, .1, .09, ac?.currentTime + .12); }, cheio: () => { nota('triangle', 880, 880, .12, .25); nota('triangle', 1319, 1319, .2, .25, ac?.currentTime + .09); },
+  cai: () => { nota('sawtooth', 420, 50, .9, .2); ruido(2200, 1, .7); }, vida: () => [523, 659, 784, 1047].forEach((f, i) => nota('square', f, f, .16, .12, ac?.currentTime + i * .09)),
+};
+// melodia própria, com batida puxada para o carimbó. Cada ponte derrubada acrescenta uma camada
+const BAIXO = [45, 45, 41, 43], SOLO = ['a.c.e.aeg.e.d.c.', 'a.c.e.a.b.a.g.e.', 'f.a.c.fcA.a.g.f.', 'g.b.d.gdf.e.d.b.', 'e.e.a.aec.e.a.c.', 'A.g.e.c.d.e.g.e.', 'f.a.C.A.g.f.a.c.', 'g.g.b.d.e.d.b.g.'], ALT = { a: 69, b: 71, c: 72, d: 74, e: 76, f: 77, g: 79, A: 81, C: 84 }, hz = m => 440 * 2 ** ((m - 69) / 12);
+let passo = 0, proxima = 0;
+function musica() {
+  if (!ac || modo !== 'voo') { proxima = 0; return; } if (!proxima) proxima = ac.currentTime + .08; const camada = Math.min(4, E.trecho - E.inicio + 1), dur = 60 / (126 + camada * 5) / 4;
+  while (proxima < ac.currentTime + .22) {
+    const t = proxima, k = passo % 16, comp = (passo / 16 | 0) % 8, raiz = BAIXO[comp % 4];
+    if ([0, 3, 6, 8, 11, 14].includes(k)) nota('triangle', hz(raiz + (k === 6 || k === 14 ? 7 : k === 11 ? 12 : 0)), hz(raiz + (k === 6 || k === 14 ? 7 : k === 11 ? 12 : 0)), .17, .55, t, trilha);
+    if (k % 8 === 0) nota('sine', 140, 45, .15, .8, t, trilha); if ([3, 6, 10, 12].includes(k)) nota('sine', 260, 150, .08, .3, t, trilha); if (camada > 1) ruido(7500, k % 4 === 2 ? .06 : .025, k % 4 === 2 ? .2 : .1, 'highpass', t, trilha);
+    if (camada > 1 || comp > 3) { const n = ALT[SOLO[comp][k]]; if (n) nota('square', hz(n), hz(n), .15, .13, t, trilha); if (n && camada > 3) nota('sawtooth', hz(n - 12), hz(n - 12), .12, .07, t, trilha); }
+    if (camada > 2) { const n = raiz + 24 + [0, 7, 12, 15][k % 4]; nota('square', hz(n), hz(n), .06, .045, t, trilha); } if (camada > 2 && k % 8 === 4) ruido(2400, .1, .3, 'bandpass', t, trilha);
+    proxima += dur; passo++;
+  }
+}
+
+/* ---------- o voo ---------- */
+let vitrine = 90, modo = 'abre', E, recorde = +pega('rasante-recorde') || 0, tempo = 0, cam = 0, treme = 0, cacos = [], bichos = [];
+const tecla = {}, dedo = { id: null, x0: 0, y0: 0, ax: 0, dy: 0 }; let atirando = false;
+function novo() { E = { pontos: 0, vidas: REGRAS.vidas, trecho: 0, inicio: 0, extra: REGRAS.vidaExtraACada, derrubou: {} }; comeca(0); modo = 'voo'; passo = 0; mostra(); }
+function comeca(i) {
+  cam = Math.max(0, i * L - 24); Object.assign(E, { trecho: i, x: 90, alvo: 90, v: REGRAS.velocidade, gas: 100, morto: 0, tiros: [], balas: [], coisas: [], ate: i, prox: 0, incl: 0, nasce: 1.6, alerta: 0, bebendo: 0 }); cacos = [];
+  if (i) for (const c of rio(i - 1).coisas) if (c.t === 'ponte') E.coisas.push({ ...c, foi: 1 }); recado(i ? LUZES[i % 4].nome : 'Suba o rio!'); dedo.ax = 90; dedo.x0 = dedo.x; 
+}
+let some; function recado(t, s = 1.7) { $('recado').textContent = t; $('recado').classList.add('vai'); clearTimeout(some); some = setTimeout(() => $('recado').classList.remove('vai'), s * 1000); }
+function ganha(n) { E.pontos += n; if (E.pontos >= E.extra) { E.extra += REGRAS.vidaExtraACada; E.vidas++; Som.vida(); recado('Vida extra!'); } mostra(); }
+function mostra() { $('pontos').textContent = num(E.pontos); $('vidas').textContent = '✈ ' + E.vidas; }
+function caco(x, y, n, cores, f = 60) { for (let i = 0; i < n && cacos.length < 260; i++) { const a = Math.random() * 7, v = Math.random() * f; cacos.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: .3 + Math.random() * .6, d: 1 + Math.random() * 3 | 0, c: cores[Math.random() * cores.length | 0] }); } }
+const FOGO = ['#fff3d6', '#ffc53d', '#f08a24', '#e0402c', '#4b3a40'];
+function morre(por) { if (E.morto || E.nasce > 0 && por !== 'gas') return; E.morto = 1.7; E.vidas--; treme = 1; Som.cai(); caco(E.x, cam + ALTO, 60, FOGO, 80); recado(por === 'gas' ? 'Acabou o combustível!' : por === 'margem' ? 'Bateu na margem!' : 'Batida!'); mostra(); if (navigator.vibrate) navigator.vibrate(180); }
+function atinge(c, x, y) {
+  c.foi = 1; ganha(VALE[c.t]); if (c.t === 'ponte') { Som.ponte(); treme = 1; for (let k = c.l; k < c.r; k += 7) caco(k, c.y, 9, ['#b07742', '#7a4a2a', ...FOGO], 70); if (c.cam && c.camx > c.l - 14 && c.camx < c.r) { c.levou = 1; ganha(VALE.caminhao); recado('Ponte e caminhão! +' + (VALE.ponte + VALE.caminhao)); } else recado('Ponte! +' + VALE.ponte); if (navigator.vibrate) navigator.vibrate(60); }
+  else { Som.estoura(); caco(c.x, c.y, 24, FOGO); treme = Math.max(treme, .3); }
+}
+function quadro(dt) {
+  tempo += dt; treme = Math.max(0, treme - dt * 2.2); for (const p of cacos) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .95; p.vy *= .95; p.t -= dt; } cacos = cacos.filter(p => p.t > 0);
+  if (modo !== 'voo') return; if (E.morto) { E.morto -= dt; if (E.morto <= 0) { E.morto = 0; E.vidas > 0 ? comeca(E.trecho) : acaba(); } return; }
+  // comandos
+  const dx = (tecla.ArrowRight || tecla.KeyD ? 1 : 0) - (tecla.ArrowLeft || tecla.KeyA ? 1 : 0), dy = (tecla.ArrowUp || tecla.KeyW ? 1 : 0) - (tecla.ArrowDown || tecla.KeyS ? 1 : 0); let anda;
+  if (dx) { anda = dx * REGRAS.curva * dt; E.alvo = E.x + anda; dedo.ax = E.alvo; dedo.x0 = dedo.x; } else { if (dedo.id !== null) E.alvo = dedo.ax + (dedo.x - dedo.x0) * W / tela.clientWidth * 1.35; else E.alvo = E.x; anda = lim(E.alvo - E.x, -REGRAS.curva * 1.25 * dt, REGRAS.curva * 1.25 * dt); }
+  E.x = lim(E.x + anda, 6, W - 6); E.incl += (lim(anda / dt / 90, -1, 1) - E.incl) * .25;
+  const mais = Math.min(REGRAS.aceleraNoMaximo, E.trecho * REGRAS.aceleraPorTrecho), gas = dy || (dedo.id !== null ? lim((dedo.y0 - dedo.y) / 60, -1, 1) : 0), quer = gas > 0 ? mist(REGRAS.velocidade, REGRAS.depressa, gas) : mist(REGRAS.velocidade, REGRAS.devagar, -gas); E.v += (quer + mais - E.v) * Math.min(1, dt * 4); cam += E.v * dt; E.nasce = Math.max(0, E.nasce - dt);
+  const ay = cam + ALTO; E.prox -= dt; if ((atirando || tecla.Space) && E.prox <= 0 && E.tiros.length < REGRAS.tirosNaTela) { E.prox = REGRAS.cadencia; E.tiros.push({ x: E.x, y: ay + 9 }); Som.tiro(); }
+  // o que entra na tela
+  while (E.ate * L < cam + H + 60) { for (const c of rio(E.ate).coisas) if (c.y > cam) E.coisas.push({ ...c }); E.ate++; }
+  for (const t of E.tiros) { t.y += (290 + E.v) * dt; if (t.y > cam + H || seco(t.x, t.y) && Math.abs(Math.floor(t.y) % L - (L - 34)) > 9) t.foi = 1; } for (const b of E.balas) { b.y -= 55 * dt; if (b.y < cam || seco(b.x, b.y)) b.foi = 1; else if (Math.abs(b.x - E.x) < 5 && Math.abs(b.y - ay) < 7) morre('tiro'); }
+  let bebe = false;
+  for (const c of E.coisas) {
+    if (c.foi || c.y > cam + H + 20) continue;
+    if (c.t === 'ponte') { if (c.cam) c.camx += 24 * dt; if (c.camx > W + 20) c.camx = -30; for (const t of E.tiros) if (!t.foi && Math.abs(t.y - c.y) < 10 && c.y < cam + H - 12) { t.foi = 1; atinge(c); break; } if (!c.foi && Math.abs(ay - c.y) < 13) morre('ponte'); continue; }
+    if (c.v && c.y < cam + H * .86) { c.x += c.lado * c.v * dt; if (c.t !== 'jato') { const m = TAM[c.t][0] / 2 + 1; if (seco(c.x + c.lado * m, c.y)) { c.x -= c.lado * c.v * dt; c.lado *= -1; } } else if (c.x < -30 || c.x > W + 30) { if (c.lado > 0) c.x = -26; else c.x = W + 26; } }
+    if (c.atira && c.y < cam + H - 20 && c.y > ay + 60) { c.atira -= dt; if (c.atira <= 0) { c.atira = 1.9; E.balas.push({ x: c.x, y: c.y - 7 }); } }
+    const [w, h] = TAM[c.t]; for (const t of E.tiros) if (!t.foi && Math.abs(t.x - c.x) < w / 2 + 2 && Math.abs(t.y - c.y) < h / 2 + 4 && c.y < cam + H - 6) { t.foi = 1; atinge(c); break; } if (c.foi) continue;
+    if (c.t === 'tanque') { if (Math.abs(c.x - E.x) < 15 && Math.abs(c.y - ay) < 22) bebe = true; } else if (Math.abs(c.x - E.x) < w / 2 + 4 && Math.abs(c.y - ay) < h / 2 + 6) { if (!E.nasce) { atinge(c); morre('batida'); } }
+  }
+  if (bebe) { const antes = E.gas; E.gas = Math.min(100, E.gas + REGRAS.abastece * dt); E.bebendo += dt; if (E.bebendo > .08) { E.bebendo = 0; if (antes < 100) Som.bebe(E.gas); } if (antes < 100 && E.gas === 100) Som.cheio(); } else if (!E.nasce) E.gas -= REGRAS.gasta * dt;
+  if (E.gas < 25 && !bebe) { E.alerta -= dt; if (E.alerta <= 0) { E.alerta = E.gas < 12 ? .45 : .9; Som.alarme(); } } if (E.gas <= 0) { E.gas = 0; morre('gas'); }
+  if (!E.morto && !E.nasce && (seco(E.x - 5, ay - 1) || seco(E.x + 5, ay - 1) || seco(E.x, ay + 7))) morre('margem');
+  const tr = ay / L | 0; if (!E.morto && tr > E.trecho) { E.trecho = tr; recado(LUZES[tr % 4].nome); }
+  E.coisas = E.coisas.filter(c => c.y > cam - 40); E.tiros = E.tiros.filter(t => !t.foi); E.balas = E.balas.filter(t => !t.foi);
+}
+
+/* ---------- pintar ---------- */
+const poeArte = (f, x, y) => g.drawImage(f, Math.round(x - f.width / 2), Math.round(y - f.height / 2));
+function desenha() {
+  const cy = Math.floor(cam), Y = y => H - (y - cy), luz = LUZES[Math.floor((cy + H * .4) / L) % 4]; g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
+  if (treme) g.translate(Math.round((Math.random() - .5) * treme * 6), Math.round((Math.random() - .5) * treme * 6));
+  const n0 = cy / FATIA | 0, n1 = (cy + H) / FATIA | 0; for (let n = n0; n <= n1; n++) g.drawImage(fatia(n), 0, Y(n * FATIA + FATIA)); if (!fatias.has(n1 + 1)) fatia(n1 + 1);
+  // correnteza e reflexos
+  for (let y = cy - cy % 7; y < cy + H; y += 7) { const k = mexe(y, 7), x = (k * 400 + Math.sin(tempo * .7 + k * 9) * 5) % W, d = 3 + k * 6 | 0; if (Math.sin(tempo * 2 + k * 40) > -.2 && !seco(x - 2, y) && !seco(x + d + 2, y)) { g.fillStyle = LUZES[(y / L | 0) % 4].brilho; g.globalAlpha = .5; g.fillRect(Math.round(x), Y(y), d, 1); } } g.globalAlpha = 1;
+  // botos: só enfeite
+  for (let k = cy / 420 | 0; k <= (cy + H) / 420; k++) { const y = k * 420 + 210, [l, r] = beira(y), x = mist(l, r, .25 + mexe(k, 3) * .15), f = (tempo * .35 + mexe(k, 5)) % 1; if (f < .22 && !seco(x, y)) { const s = Math.sin(f / .22 * Math.PI) * 7; g.fillStyle = '#f2a0b0'; g.fillRect(Math.round(x + f * 40), Math.round(Y(y) - s), 6, 3); g.fillRect(Math.round(x + f * 40) + 6, Math.round(Y(y) - s) + 1, 2, 1); g.fillStyle = '#c56f86'; g.fillRect(Math.round(x + f * 40) + 2, Math.round(Y(y) - s) - 1, 2, 1); g.fillStyle = luz.brilho; g.fillRect(Math.round(x + f * 40) - 2, Y(y) + 2, 11, 1); } }
+  if (E) {
+    const lista = E.coisas;
+    for (const c of lista) {
+      const y = Y(c.y); if (y < -30) continue;
+      if (c.t === 'ponte') {
+        const l = Math.floor(c.l) - 2, r = Math.ceil(c.r) + 2; if (!c.foi) { g.fillStyle = '#0c1d2280'; g.fillRect(l, y + 9, r - l, 4); g.fillStyle = '#1a1420'; g.fillRect(l, y - 9, r - l, 19); g.fillStyle = '#9a6a42'; g.fillRect(l, y - 7, r - l, 15); g.fillStyle = '#7a4a2a'; for (let x = l; x < r; x += 4) g.fillRect(x, y - 7, 1, 15); g.fillStyle = '#e0402c'; g.fillRect(l, y - 9, r - l, 2); g.fillRect(l, y + 8, r - l, 2); g.fillStyle = '#fff3d6'; for (let x = l + 3; x < r; x += 10) { g.fillRect(x, y - 9, 4, 2); g.fillRect(x, y + 8, 4, 2); } }
+        else { g.fillStyle = '#1a1420'; g.fillRect(l, y - 7, 6, 15); g.fillRect(r - 6, y - 7, 6, 15); g.fillStyle = '#7a4a2a'; g.fillRect(l, y - 6, 4, 13); g.fillRect(r - 4, y - 6, 4, 13); }
+        if (c.cam && !c.levou && (!c.foi || c.camx < c.l - 8 || c.camx > c.r + 8)) poeArte(ART.caminhao, c.camx, y); continue;
+      }
+      if (c.foi) continue; const f = c.lado < 0 && VIRA[c.t] ? VIRA[c.t] : ART[c.t], s = c.t === 'jato' || c.t === 'heli' || c.t === 'balao' ? 7 : 0; g.fillStyle = '#0c1d2255'; if (s) g.fillRect(Math.round(c.x - f.width / 2 + s), Math.round(y + s + 2), f.width - 4, 3); else g.fillRect(Math.round(c.x - f.width / 2 + 1), Math.round(y + f.height / 2 - 1), f.width - 2, 2);
+      poeArte(f, c.x, y + (s ? 0 : Math.round(Math.sin(tempo * 2.4 + c.y)))); if (c.t === 'heli') { g.fillStyle = '#fff3d6'; const a = tempo * 26 % 2 > 1; g.fillRect(Math.round(c.x) + (c.lado < 0 ? -10 : -6) + (a ? 0 : 4), Math.round(y) - 6, a ? 17 : 9, 1); } if (c.t === 'barco' && c.v) { g.fillStyle = luz.brilho; g.fillRect(Math.round(c.x - c.lado * 14) - 2, Math.round(y) + 4, 4, 1); }
+    }
+    for (const t of E.tiros) { g.fillStyle = '#e0402c'; g.fillRect(Math.round(t.x) - 1, Math.round(Y(t.y)) - 1, 3, 8); g.fillStyle = '#fff3d6'; g.fillRect(Math.round(t.x), Math.round(Y(t.y)) - 1, 1, 6); } for (const b of E.balas) { g.fillStyle = '#1a1420'; g.fillRect(b.x - 2 | 0, Y(b.y) - 2 | 0, 5, 5); g.fillStyle = '#ffc53d'; g.fillRect(b.x - 1 | 0, Y(b.y) - 1 | 0, 3, 3); }
+    if (!E.morto && E.vidas > 0 && (!E.nasce || tempo * 12 % 2 > .7)) nave(E.x, Y(cam + ALTO), E.incl);
+  } else { const y = cam + H * .5, [l, r, a] = beira(y), c = a < 900 ? (l + a) / 2 : (l + r) / 2, i = lim((c - vitrine) * .06, -1, 1); vitrine += i; nave(vitrine, H * .5, i); }
+  for (const p of cacos) { g.fillStyle = p.c; g.fillRect(Math.round(p.x), Math.round(Y(p.y)), p.d, p.d); }
+}
+function nave(x, y, incl) { const f = ART.aviao, w = Math.round(f.width * (1 - Math.abs(incl) * .28)); g.globalAlpha = .3; g.fillStyle = '#0c1d22'; g.fillRect(Math.round(x - w / 2 + 9), Math.round(y + 8), w, 4); g.fillRect(Math.round(x + 7), Math.round(y + 2), 4, 16); g.globalAlpha = 1; x = Math.round(x); y = Math.round(y); g.drawImage(f, x - (w >> 1), y - 9 , w, f.height); g.fillStyle = tempo * 30 % 2 > 1 ? '#fff3d6' : '#c9d2dc'; const h = tempo * 30 % 2 > 1 ? 4 : 2; g.fillRect(x - h, y - 10, h * 2 + 1, 1); }
+
+/* ---------- telas ---------- */
+function acaba() { modo = 'fim'; $('recado').classList.remove('vai'); const bateu = E.pontos > recorde; if (bateu) { recorde = E.pontos; poe('rasante-recorde', recorde); } $('t-fim').textContent = bateu ? 'Novo recorde!' : 'Fim do voo'; $('p-fim').textContent = num(E.pontos); const p = E.trecho; $('d-fim').textContent = `${p === 1 ? '1 ponte' : p + ' pontes'} no caminho${bateu ? '' : '. Seu recorde: ' + num(recorde)}.`; $('fim').hidden = false; $('placar').hidden = $('tiro').hidden = true; $('outra').disabled = true; setTimeout(() => $('outra').disabled = false, 500); ranking(); }
+// o ranking sai dos recordes das contas do fliperama; sem ele (ou sem internet), só não aparece
+async function ranking() {
+  $('lista').replaceChildren(); $('convite').textContent = ''; if (typeof Conta === 'undefined' || !Conta.ranking) return; const eu = Conta.apelido; if (!eu) $('convite').textContent = 'Crie sua conta na entrada do fliperama para aparecer no ranking.';
+  try { await Conta.sincroniza(); const l = await Conta.ranking('rasante-recorde'); $('lista').replaceChildren(...l.map((r, i) => ({ ...r, i })).filter(r => r.i < 5 || r.apelido === eu).map(r => { const li = document.createElement('li'); if (r.apelido === eu) li.className = 'eu'; for (const t of [r.i + 1 + 'º', r.apelido, num(r.pontos)]) { const s = document.createElement('span'); s.textContent = t; li.append(s); } return li; })); } catch { }
+}
+function voa() { ligaSom(); for (const i of ['abre', 'fim', 'parado']) $(i).hidden = true; $('placar').hidden = $('tiro').hidden = false; document.activeElement?.blur(); novo(); }
+function para(v) { if (v && modo === 'voo') { modo = 'pausa'; $('parado').hidden = false; } else if (!v && modo === 'pausa') { modo = 'voo'; ligaSom(); $('parado').hidden = true; document.activeElement?.blur(); } dedo.id = null; atirando = false; for (const k in tecla) tecla[k] = false; }
+$('joga').onclick = $('outra').onclick = voa; $('pausa').onclick = () => para(true); $('segue').onclick = () => para(false); $('larga').onclick = () => { $('parado').hidden = true; acaba(); };
+const rotulo = () => { for (const b of document.querySelectorAll('.som')) b.textContent = 'Som: ' + (mudo ? 'desligado' : 'ligado'); }; for (const b of document.querySelectorAll('.som')) b.onclick = () => { mudo = !mudo; poe('rasante-mudo', mudo ? '1' : '0'); ligaSom(); rotulo(); }; rotulo();
+$('melhor').textContent = recorde ? 'Seu recorde: ' + num(recorde) : ''; $('ajuda').textContent = matchMedia('(pointer: coarse)').matches ? 'Arraste o dedo para pilotar: para cima acelera, para baixo freia. Passe por cima dos tanques para abastecer.' : 'Setas pilotam, aceleram e freiam. Espaço atira. Passe por cima dos tanques para abastecer.';
+const area = $('jogo'); area.addEventListener('pointerdown', e => { if (modo !== 'voo' || e.target.closest('button')) return; if (e.pointerType === 'mouse') { atirando = true; } if (dedo.id !== null) return; dedo.id = e.pointerId; dedo.x = dedo.x0 = e.clientX; dedo.y = dedo.y0 = e.clientY; dedo.ax = E.x; });
+addEventListener('pointermove', e => { if (e.pointerId !== dedo.id) return; dedo.x = e.clientX; dedo.y = e.clientY; if (Math.abs(dedo.y - dedo.y0) > 75) dedo.y0 = dedo.y + Math.sign(dedo.y0 - dedo.y) * 75; const f = tela.clientWidth / W / 1.35, q = dedo.ax + (dedo.x - dedo.x0) / f, k = E ? lim(q, E.x - 26, E.x + 26) : q; if (q !== k) dedo.x0 = dedo.x - (k - dedo.ax) * f; });
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (e.pointerId === dedo.id) dedo.id = null; if (e.pointerType === 'mouse') atirando = false; });
+const tiro = $('tiro'), solta = () => { atirando = false; tiro.classList.remove('ja'); }; tiro.addEventListener('pointerdown', e => { e.preventDefault(); try { tiro.setPointerCapture(e.pointerId); } catch { } atirando = true; tiro.classList.add('ja'); }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) tiro.addEventListener(t, solta); addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('keydown', e => { if (modo === 'voo' || modo === 'pausa') { if (e.code === 'KeyP' || e.code === 'Escape') { if (!e.repeat) para(modo === 'voo'); return; } if (modo === 'voo' && /^(Arrow|Space)/.test(e.code)) e.preventDefault(); } tecla[e.code] = true; }); addEventListener('keyup', e => { tecla[e.code] = false; }); addEventListener('blur', () => para(true)); document.addEventListener('visibilitychange', () => { if (document.hidden) { para(true); ac?.suspend(); } });
+function mede() { H = lim(Math.round(W * area.clientHeight / area.clientWidth), 240, 420); tela.width = W; tela.height = H; } addEventListener('resize', mede); mede();
+let antes = 0, sobra = 0; function roda(t) {
+  const d = Math.min(.1, (t - antes) / 1000 || 0); antes = t; if (modo === 'pausa') sobra = 0; else { sobra += d; while (sobra >= 1 / 60) { if (modo === 'abre') cam += .5; quadro(1 / 60); sobra -= 1 / 60; } }
+  desenha(); if (E) { $('tanque').querySelector('b').style.transform = `scaleX(${E.gas / 100})`; $('tanque').classList.toggle('pouco', E.gas < 25); }
+  if (motor) { const on = modo === 'voo' && !E.morto, v = E ? E.v : 80, a = ac.currentTime; motor.v.gain.setTargetAtTime(on ? .085 : 0, a, .05); motor.o.frequency.setTargetAtTime(38 + v * .5, a, .08); motor.o2.frequency.setTargetAtTime(19.5 + v * .25, a, .08); motor.f.frequency.setTargetAtTime(220 + v * 2, a, .08); } musica(); requestAnimationFrame(roda);
+}
+requestAnimationFrame(roda);
+window.__r = { get E() { return E; }, get cam() { return cam; }, set cam(v) { cam = v; }, get modo() { return modo; }, get H() { return H; }, tecla, quadro, beira, seco, rio, comeca, novo, desenha, LUZES, L, A: ALTO };
+</script>
+<!-- no fliperama, leva o recorde para a conta da pessoa e traz o ranking -->
+<script src="../conta.js" data-jogo="rasante" async></script>
+</body>
+</html>

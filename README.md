@@ -13,6 +13,8 @@ Ramos:
 | `steel-rumble/` | Cópia aprovada do Steel Rumble | `celitotkatch52/steel-rumble` |
 | `jungle-rush/` | Cópia aprovada do Jungle Rush | `Tkatch-01/fuga-da-onca`, ramo `jungle-rush/fliperama` |
 | `vespeiro/` | Cópia aprovada do Vespeiro | `celitotkatch52/vespeiro` |
+| `rasante/` | Jogo do rio (o original mora aqui mesmo) | este repositório |
+| `conta.php`, `conta.js` | Cadastro único: contas, progresso e ranking | este repositório |
 | `capas/` | Imagens das máquinas e do convite do WhatsApp | aqui mesmo |
 
 No Jungle Rush, a pasta é o `dist/` do jogo montado mais o `fliperama/ranking.php`. Os recordes ficam só no site, em `jungle-rush/dados/`.

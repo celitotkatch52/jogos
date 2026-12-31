@@ -6,7 +6,7 @@
 //  Gerente: a conta que está em GERENTES pode liberar senha nova para quem esqueceu.
 //  Só coloque ali um apelido que já tenha dono: php -r "echo hash('sha256','apelido');" (minúsculo, sem acento).
 // ============================================================
-const JOGOS = ['vespeiro-recorde', 'steel-rumble', 'fuga-recorde', 'fuga-cofre', 'fuga-missoes', 'fuga-skin']; // o que acompanha a conta
+const JOGOS = ['vespeiro-recorde', 'rasante-recorde', 'steel-rumble', 'fuga-recorde', 'fuga-cofre', 'fuga-missoes', 'fuga-skin']; // o que acompanha a conta
 const GERENTES = ['096b3764d961902778a5be89d855dba5968443126cd74effcd5280989e2673a6'];
 const TRAVA = "<?php exit; ?>\n", BISCOITO = 'fliperama', DURA = 31536000, MAX_SESSOES = 10, MAX_CONTAS = 5000;
 const FEIAS = '/(porra|caralh|merda|bucet|puta|viad|cuzao|foder|fodas|arromb|piroca|pintoduro|nazi|hitler|estupr)/';
@@ -66,6 +66,15 @@ if ($acao === 'criar') {
   }, true);
   diz($r, isset($r['erro']) ? 409 : 200);
 }
+// o ranking sai dos recordes guardados nas contas; a conta pronta vale por 15 segundos
+if ($acao === 'ranking') {
+  $j = $p['jogo'] ?? ''; if (!in_array($j, ['rasante-recorde', 'vespeiro-recorde'], true)) erro('Pedido desconhecido'); $arq = "$pasta/ranking-$j.php";
+  if (!is_file($arq) || time() - filemtime($arq) > 15) {
+    $l = []; foreach (glob("$pasta/u-*.php") as $u) { $d = json_decode(substr((string)@file_get_contents($u), strlen(TRAVA)), true); $n = (int)($d['dados'][$j] ?? 0); if ($n > 0 && $n < 100000000) $l[] = ['apelido' => $d['apelido'], 'pontos' => $n]; }
+    usort($l, function ($a, $b) { return $b['pontos'] - $a['pontos']; }); file_put_contents($arq, TRAVA . json_encode(array_slice($l, 0, 50), JSON_UNESCAPED_UNICODE), LOCK_EX);
+  }
+  diz(['lista' => json_decode(substr((string)file_get_contents($arq), strlen(TRAVA)), true) ?: []]);
+}
 if ($acao === 'entrar') {
   $c = chave(is_string($p['apelido'] ?? null) ? $p['apelido'] : ''); $senha = $p['senha'] ?? null; if ($c === '' || !senhaOk($senha)) erro('Digite o apelido e os 4 números.');
   if (passou('errou', 40, 0)) erro('Muitas tentativas. Espere uma hora.', 429);
@@ -79,13 +88,13 @@ if ($acao === 'entrar') {
 
 // ---- daqui para baixo, só quem está na conta ----
 [$c, $s] = array_pad(explode('.', (string)($_COOKIE[BISCOITO] ?? ''), 2), 2, ''); if ($c === '' || $c !== chave($c) || $s === '') erro('Entre na sua conta.', 401); $h = hash('sha256', $s);
-$r = mexe(arquivo($c), function ($d) use ($acao, $p, $c, $h) {
+$r = mexe(arquivo($c), function ($d) use ($acao, $p, $c, $h, $pasta) {
   if (!$d) return [false, ['sai' => 1]]; $k = false; foreach ($d['sessoes'] as $i => $x) if (hash_equals($x['h'], $h) && time() - $x['t'] < DURA) $k = $i; if ($k === false) return [false, ['sai' => 1]];
   if ($acao === 'eu') return [false, mostra($d, $c)];
   if ($acao === 'guarda') {
     if (($p['v'] ?? -1) !== $d['v']) return [false, mostra($d, $c) + ['mudou' => 1]]; // outro aparelho guardou antes: o jogo junta e manda de novo
     if (!is_array($p['dados'] ?? null) || !is_string($p['op'] ?? null) || strlen($p['op']) > 40) return [false, ['erro' => 'Pedido inválido']];
-    foreach ($p['dados'] as $n => $v) { if (!in_array($n, JOGOS, true) || !is_string($v) || strlen($v) > 6000) return [false, ['erro' => 'Pedido inválido']]; $d['dados'][$n] = $v; }
+    foreach ($p['dados'] as $n => $v) { if (!in_array($n, JOGOS, true) || !is_string($v) || strlen($v) > 6000) return [false, ['erro' => 'Pedido inválido']]; if (is_file("$pasta/ranking-$n.php")) @unlink("$pasta/ranking-$n.php"); $d['dados'][$n] = $v; }
     $d['v']++; $d['ops'][] = $p['op']; $d['ops'] = array_slice($d['ops'], -12); return [$d, mostra($d, $c)];
   }
   if ($acao === 'sair') { array_splice($d['sessoes'], $k, 1); return [$d, ['sai' => 2]]; }
