@@ -10,7 +10,7 @@ const Rede = (() => {
   // sala.php só apresenta os dois celulares. Depois disso, a luta vai direto de um para o outro.
   const PORTEIRO = 'sala.php', AJUDA = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
   // Quando a rede não deixa ligar direto, a luta passa por este repetidor (pasta repetidor/). Vazio = só ligação direta.
-  const REPETIDOR = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'ws://localhost:8787/' : '';
+  const REPETIDOR = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'ws://localhost:8787/' : 'wss://jatoba-rh-repetidor.yov9xd.easypanel.host/';
   const PRAZO = REPETIDOR ? 7000 : 10000, MAX_TENTATIVAS = REPETIDOR ? 4 : 3;
   const BOTOES = ['esq', 'dir', 'pulo', 'defesa', 'soco', 'chute', 'especial'];
   const paraNumero = c => BOTOES.reduce((n, b, i) => n | (c[b] ? 1 << i : 0), 0);
