@@ -9,13 +9,15 @@
 const Rede = (() => {
   // sala.php só apresenta os dois celulares. Depois disso, a luta vai direto de um para o outro.
   const PORTEIRO = 'sala.php', AJUDA = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
-  const PRAZO = 10000, MAX_TENTATIVAS = 3;
+  // Quando a rede não deixa ligar direto, a luta passa por este repetidor (pasta repetidor/). Vazio = só ligação direta.
+  const REPETIDOR = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'ws://localhost:8787/' : '';
+  const PRAZO = REPETIDOR ? 7000 : 10000, MAX_TENTATIVAS = REPETIDOR ? 4 : 3;
   const BOTOES = ['esq', 'dir', 'pulo', 'defesa', 'soco', 'chute', 'especial'];
   const paraNumero = c => BOTOES.reduce((n, b, i) => n | (c[b] ? 1 << i : 0), 0);
   const paraComando = n => Object.fromEntries(BOTOES.map((b, i) => [b, n >> i & 1]));
 
   const DO_AMIGO = ['versao', 'pronto', 'comeca', 'pausa'];
-  let sala = null, pc = null, canal = null, vez = 0, ligado = false, ouvinte = () => { }, ultima = 0, tentativas = 0, inicioVez = 0, relogio = 0, falhas = 0, idas = [], amigoPausou = false, turno = 0, laco = 0, jaLigou = false, ajuda = [];
+  let sala = null, pc = null, canal = null, vez = 0, ligado = false, ouvinte = () => { }, ultima = 0, tentativas = 0, inicioVez = 0, relogio = 0, falhas = 0, idas = [], amigoPausou = false, turno = 0, laco = 0, jaLigou = false, peloRele = false;
   let n = 0, meus = [], dele = [], minhaFolga = 0, folgaDele = 0, pulou = 0, provas = new Map(), provasDele = new Map();
 
   const cru = t => { if (canal && canal.readyState === 'open') try { canal.send(t); } catch { } };
@@ -31,7 +33,7 @@ const Rede = (() => {
     const eu = ++turno; larga(); sala = null; tentativas = falhas = vez = 0; jaLigou = false; let r;
     try { r = await pede(pedido); } catch { if (eu === turno) ouvinte({ t: 'semrede' }); return; }
     if (eu !== turno) return; if (r.erro) return ouvinte({ t: 'erro', motivo: r.erro });
-    sala = { codigo: r.codigo, chave: r.chave, lado: r.lado }; ajuda = Array.isArray(r.ajuda) ? r.ajuda : []; inicioVez = performance.now(); ouvinte({ t: 'sala', codigo: r.codigo, lado: r.lado }); olha(eu);
+    sala = { codigo: r.codigo, chave: r.chave, lado: r.lado, rele: r.rele }; peloRele = false; inicioVez = performance.now(); ouvinte({ t: 'sala', codigo: r.codigo, lado: r.lado }); olha(eu);
   }
   async function olha(eu, l = ++laco) { // de segundo em segundo, vê se tem recado; quando a ligação sai, para de olhar
     clearTimeout(relogio); if (eu !== turno || l !== laco || !sala || ligado) return;
@@ -44,23 +46,32 @@ const Rede = (() => {
     if (eu === turno && l === laco && sala && !ligado) relogio = setTimeout(olha, 1000, eu, l);
   }
   function nova() {
-    larga(); const p = pc = new RTCPeerConnection({ iceServers: [...AJUDA, ...ajuda] }); inicioVez = performance.now();
+    larga(); const p = pc = new RTCPeerConnection({ iceServers: AJUDA }); inicioVez = performance.now();
     p.onconnectionstatechange = () => { if (p === pc && p.connectionState === 'failed') perdeu(); }; return p;
   }
   // espera o celular descobrir seus endereços, para mandar tudo num recado só
-  const pronta = p => new Promise(ok => { if (p.iceGatheringState === 'complete') return ok(); const t = setTimeout(ok, 3000); p.addEventListener('icegatheringstatechange', () => { if (p.iceGatheringState === 'complete') { clearTimeout(t); ok(); } }); });
+  const pronta = p => new Promise(ok => { if (p.iceGatheringState === 'complete') return ok(); const t = setTimeout(ok, 2500); p.addEventListener('icegatheringstatechange', () => { if (p.iceGatheringState === 'complete') { clearTimeout(t); ok(); } }); });
   async function chama(eu) { // quem criou a sala chama
     if (++tentativas > MAX_TENTATIVAS) { pede({ acao: 'sair', codigo: sala.codigo, chave: sala.chave }).catch(() => { }); fecha(); return ouvinte({ t: 'bloqueado' }); }
     if (tentativas === 1) ouvinte({ t: 'ligando' });
+    if (REPETIDOR && tentativas % 2 === (peloRele ? 1 : 0)) { await recado({ t: 'rele' }); if (eu === turno) rele(); return; } // reveza: direto, repetidor, direto…
     const p = nova(), v = ++vez; usa(p.createDataChannel('luta'), p); await p.setLocalDescription(await p.createOffer()); await pronta(p);
     if (eu === turno && p === pc) await recado({ t: 'chama', v, sdp: p.localDescription.sdp });
   }
   async function atende(m, eu) {
-    if (m.t === 'chama' && sala.lado === 1) {
-      if (++tentativas > MAX_TENTATIVAS + 1) { fecha(); return ouvinte({ t: 'bloqueado' }); }
+    if (m.t === 'rele' && sala.lado === 1) { if (REPETIDOR) { tentativas++; rele(); } }
+    else if (m.t === 'chama' && sala.lado === 1) {
+      if (++tentativas > MAX_TENTATIVAS + 2) { fecha(); return ouvinte({ t: 'bloqueado' }); }
       const p = nova(); p.ondatachannel = e => usa(e.channel, p); await p.setRemoteDescription({ type: 'offer', sdp: m.sdp }); await p.setLocalDescription(await p.createAnswer()); await pronta(p);
       if (eu === turno && p === pc) await recado({ t: 'responde', v: m.v, sdp: p.localDescription.sdp });
     } else if (m.t === 'responde' && sala.lado === 0 && m.v === vez && pc && pc.signalingState === 'have-local-offer') { await pc.setRemoteDescription({ type: 'answer', sdp: m.sdp }); inicioVez = performance.now(); }
+  }
+  // ---- pelo repetidor: faz de conta que é um canal direto, para o resto do código não precisar saber ----
+  function rele() {
+    larga(); inicioVez = performance.now(); let w; try { w = new WebSocket(REPETIDOR + '?s=' + sala.rele); } catch { return; }
+    const c = { readyState: 'connecting', send: t => w.send(t) }, p = pc = { close: () => w.close(), rele: true };
+    w.onmessage = e => { if (c.readyState === 'open') { if (c.onmessage) c.onmessage(e); } else if (e.data === 'par') { c.readyState = 'open'; peloRele = true; if (c.onopen) c.onopen(); } };
+    w.onclose = () => { c.readyState = 'closed'; if (c.onclose) c.onclose(); }; usa(c, p);
   }
   // ---- ligação direta ----
   function usa(c, p) {
@@ -128,6 +139,6 @@ const Rede = (() => {
       const p = [luta.a, luta.b].map(r => [r.x, r.y, r.vida, r.energia, r.guarda].map(v => Math.round(v * 1000)).join(':') + r.estado).join('|');
       provas.set(n, p); cru('c' + n + ',' + p); confere(n);
     },
-    _teste: { cai() { if (pc) { pc.close(); perdeu(); } }, get n() { return n; }, get idas() { return idas; }, get pc() { return pc; } },
+    _teste: { cai() { if (pc) { pc.close(); perdeu(); } }, get n() { return n; }, get idas() { return idas; }, get rele() { return !!(pc && pc.rele); } },
   };
 })();

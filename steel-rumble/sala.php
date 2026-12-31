@@ -30,24 +30,7 @@ function passou($dir, $tipo, $max, $soma = 1) {
 }
 if (random_int(1, 20) === 1) foreach (glob("$dir/*") as $a) if (time() - @filemtime($a) > VALIDADE) @unlink($a);
 
-// Repetidor: quando a rede não deixa ligar direto, a luta passa por ele. Os dados ficam em "repetidor.php",
-// que só existe no site e não vai para o GitHub. Sem esse arquivo, o jogo tenta só a ligação direta.
-function repetidor($dir, &$estado) {
-  $arq = __DIR__ . '/repetidor.php'; if (!is_file($arq)) { $estado = 'sem o arquivo repetidor.php'; return []; }
-  $r = include $arq; if (!is_array($r)) { $estado = 'o repetidor.php está escrito errado'; return []; }
-  if (isset($r['servidores'])) { $estado = 'ok'; return $r['servidores']; }
-  $app = preg_replace('#^https?://|\.metered\.live.*$#', '', trim($r['app'] ?? '')); $chave = trim($r['chave'] ?? '');
-  if (!preg_match('/^[a-z0-9-]+$/i', $app) || $chave === '') { $estado = 'falta o app ou a chave no repetidor.php'; return []; }
-  $guarda = "$dir/ajuda-" . substr(hash('sha256', $app . $chave), 0, 24);
-  if (is_file($guarda) && time() - filemtime($guarda) < 600) { $estado = 'ok'; return json_decode(file_get_contents($guarda), true) ?: []; }
-  $c = curl_init("https://$app.metered.live/api/v1/turn/credentials?apiKey=" . rawurlencode($chave));
-  curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 6, CURLOPT_CONNECTTIMEOUT => 4]); $t = curl_exec($c); $cod = curl_getinfo($c, CURLINFO_HTTP_CODE);
-  $l = json_decode((string)$t, true); if ($cod !== 200 || !is_array($l) || !isset($l[0]['urls'])) { $estado = "o repetidor respondeu $cod"; return []; }
-  file_put_contents($guarda, json_encode($l), LOCK_EX); $estado = 'ok'; return $l;
-}
-
 $acao = $p['acao'] ?? ''; $codigo = strtoupper((string)($p['codigo'] ?? '')); $chave = (string)($p['chave'] ?? '');
-if ($acao === 'teste') { $l = repetidor($dir, $estado); diz(['repetidor' => $estado, 'servidores' => count($l)]); } // não mostra os dados
 if ($acao !== 'criar' && !preg_match('/^[' . LETRAS . ']{4}$/', $codigo)) diz(['erro' => 'naoexiste']);
 $arq = "$dir/sala-$codigo";
 $velha = function ($d) { return !$d || time() - $d['h'] > VALIDADE; };
@@ -59,7 +42,7 @@ if ($acao === 'criar') {
   for ($i = 0; $i < 20; $i++) {
     $codigo = ''; for ($k = 0; $k < 4; $k++) $codigo .= LETRAS[random_int(0, strlen(LETRAS) - 1)];
     $f = @fopen("$dir/sala-$codigo", 'x'); if (!$f) continue;
-    fwrite($f, json_encode(['h' => time(), 'chave' => [$chave, null], 'fila' => [[], []], 'visto' => [time(), 0]])); fclose($f); diz(['codigo' => $codigo, 'chave' => $chave, 'lado' => 0, 'ajuda' => repetidor($dir, $e)]);
+    fwrite($f, json_encode(['h' => time(), 'chave' => [$chave, null], 'rele' => $rele = bin2hex(random_bytes(12)), 'fila' => [[], []], 'visto' => [time(), 0]])); fclose($f); diz(['codigo' => $codigo, 'chave' => $chave, 'lado' => 0, 'rele' => $rele]);
   }
   diz(['erro' => 'cheio']);
 }
@@ -68,9 +51,9 @@ if ($acao === 'entrar') {
   $nova = bin2hex(random_bytes(12));
   $r = mexe($arq, function ($d) use ($nova, $velha) {
     if ($velha($d)) return [null, ['erro' => 'naoexiste']]; if ($d['chave'][1]) return [$d, ['erro' => 'ocupada']];
-    $d['chave'][1] = $nova; $d['visto'][1] = $d['h'] = time(); return [$d, ['chave' => $nova, 'lado' => 1]];
+    $d['chave'][1] = $nova; $d['visto'][1] = $d['h'] = time(); return [$d, ['chave' => $nova, 'lado' => 1, 'rele' => $d['rele']]];
   });
-  if (($r['erro'] ?? '') === 'naoexiste') passou($dir, 'erro', MAX_ERROS); else if (!isset($r['erro'])) { $r['codigo'] = $codigo; $r['ajuda'] = repetidor($dir, $e); }
+  if (($r['erro'] ?? '') === 'naoexiste') passou($dir, 'erro', MAX_ERROS); else if (!isset($r['erro'])) $r['codigo'] = $codigo;
   diz($r);
 }
 // daqui para baixo, só quem tem a chave da sala

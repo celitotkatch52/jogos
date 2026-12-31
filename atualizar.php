@@ -5,7 +5,7 @@
 //  Por isso, quem abrir este endereço no máximo publica o que já estava aprovado.
 // ============================================================
 const ORIGEM = 'https://codeload.github.com/celitotkatch52/jogos/zip/refs/heads/master';
-const IGNORA = ['.github', 'README.md', '.gitignore'];
+const IGNORA = ['.github', 'repetidor', 'README.md', '.gitignore'];
 const TIPOS = ['html', 'js', 'css', 'jpg', 'png', 'webp', 'svg', 'woff2', 'mp3', 'json', 'txt'];
 const LIMITE = 60 * 1024 * 1024;
 
