@@ -24,6 +24,7 @@ h1 { position: absolute; top: 9%; left: 0; right: 0; font-size: 52px; color: var
 p { margin: 0; max-width: 30em; }
 .ir { font: 400 24px/1 'Russo One', Impact, sans-serif; background: var(--fogo); color: #fff; padding: 18px 48px; margin: 8px 0 2px; border-radius: 10px; box-shadow: 0 6px 0 #7d2208; }
 .ir:active { transform: translateY(4px); box-shadow: 0 2px 0 #7d2208; }
+.niveis { display: flex; gap: 8px; width: min(100%, 330px); } .niveis button { flex: 1; min-height: 48px; font-weight: 700; border: 2px solid #fdf3dc66; border-radius: 10px; background: #04201f99; } .niveis [aria-pressed=true] { background: var(--mel); border-color: var(--mel); color: #1c1204; }
 .leve { min-height: 44px; padding: 0 18px; font-weight: 700; }
 #btPausa { position: absolute; top: 44px; right: 4px; width: 44px; height: 44px; display: none; place-items: center; opacity: .75; }
 [data-tela=jogo] #btPausa { display: grid; }
@@ -38,6 +39,7 @@ p { margin: 0; max-width: 30em; }
   <section class="menu" id="inicio">
     <h1>Vespeiro</h1>
     <p>Arraste o dedo para pilotar. A nave atira sozinha. Quanto melhor você joga, mais furiosa fica a colmeia.</p>
+    <div class="niveis" role="group" aria-label="Dificuldade"><button data-nivel="facil">Fácil</button><button data-nivel="medio">Médio</button><button data-nivel="dificil">Difícil</button></div>
     <button class="ir" id="btJogar">Jogar</button>
     <p id="recorde"></p>
     <button class="leve" data-som>Som: ligado</button>
@@ -54,6 +56,7 @@ p { margin: 0; max-width: 30em; }
     <h2 id="fimTitulo">Fim de voo</h2>
     <div id="pontos">0</div>
     <p id="fimTexto"></p>
+    <div class="niveis" role="group" aria-label="Dificuldade"><button data-nivel="facil">Fácil</button><button data-nivel="medio">Médio</button><button data-nivel="dificil">Difícil</button></div>
     <button class="ir" id="btDenovo">De novo</button>
     <button class="leve" id="btInicio">Início</button>
   </section>
@@ -63,7 +66,13 @@ p { margin: 0; max-width: 30em; }
 // ============================================================
 //  AJUSTES: mude aqui e veja o que acontece
 // ============================================================
-const REGRAS = { vidas: 3, vidaExtra: 40000 /* depois dobra */, duracaoFase: 70 /* segundos até a rainha */, velocidadeTeclado: 4.6 };
+// fácil é para criança pequena. Os pontos mudam junto, para o recorde e o ranking continuarem justos
+const NIVEIS = {
+  facil:   { vidas: 6, vidaExtra: 20000, bala: .6,  teto: 30,  sobe: .5,  onda: 1.6, resistencia: .5,  pontos: .3 },
+  medio:   { vidas: 3, vidaExtra: 40000, bala: 1,   teto: 100, sobe: 1,   onda: 1,   resistencia: 1,   pontos: 1 },
+  dificil: { vidas: 3, vidaExtra: 50000, bala: 1.1, teto: 100, sobe: 1.2, onda: .9,  resistencia: 1.2, pontos: 1.5, inicio: 20 },
+};
+const REGRAS = { duracaoFase: 70 /* segundos até a rainha */, velocidadeTeclado: 4.6 };
 const INIMIGOS = { // vida, pontos, raio de acerto
   zangao:   { vida: 1,  pontos: 100, raio: 12 },
   ferrao:   { vida: 2,  pontos: 200, raio: 12 },
@@ -240,8 +249,10 @@ const Som = (() => {
 let J, recorde = 0; try { recorde = +localStorage.getItem('vespeiro-recorde') || 0; } catch { }
 const estrelas = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random() * H, z: sorte(.25, 1.5) }));
 const nevoas = Array.from({ length: 5 }, (_, i) => ({ x: Math.random(), y: i * 190, r: sorte(120, 230) }));
+let nivel = 'medio'; try { const n = localStorage.getItem('vespeiro-nivel'); if (Object.hasOwn(NIVEIS, n)) nivel = n; } catch { }
 function novo(demo) {
-  J = { demo, t: 0, pontos: 0, vidas: REGRAS.vidas, proxVida: REGRAS.vidaExtra, furia: 12, pico: 12, fase: 0, volta: 0, tf: 0, chefe: null, letreiro: null, tremor: 0, clarao: 0, espera: 0, mortes: 0,
+  const D = NIVEIS[demo ? 'medio' : nivel];
+  J = { demo, D, t: 0, pontos: 0, vidas: D.vidas, proxVida: D.vidaExtra, furia: D.inicio || 12, pico: D.inicio || 12, fase: 0, volta: 0, tf: 0, chefe: null, letreiro: null, tremor: 0, clarao: 0, espera: 0, mortes: 0,
     nave: { x: W / 2, y: H * .78, vx: 0, viva: true, inv: 120, canhao: 1, arma: -1, nivel: 0 }, tiros: [], balas: [], ini: [], caps: [], part: [], favos: [], proxFavo: 60, proxOnda: 90, carga: 240, aviso: 0 };
   if (!demo) letreiro(FASES[0].nome, 'Fase 1');
 }
@@ -258,9 +269,9 @@ const texto = (x, y, t, cor = '#fff') => J.part.push({ x, y, vx: 0, vy: -.7, v: 
 
 // ---------- inimigos ----------
 const furia = () => J.furia / 100;
-function cria(tipo, x, y, extra) { const d = INIMIGOS[tipo]; const e = { tipo, x, y, x0: x, vx: 0, vy: 0, t: 0, vida: d.vida * (1 + J.volta * .5), raio: d.raio, giro: 0, branco: 0, recarga: sorte(30, 90), ...extra }; J.ini.push(e); return e; }
+function cria(tipo, x, y, extra) { const d = INIMIGOS[tipo]; const e = { tipo, x, y, x0: x, vx: 0, vy: 0, t: 0, vida: Math.max(1, d.vida * (1 + J.volta * .5) * J.D.resistencia), raio: d.raio, giro: 0, branco: 0, recarga: sorte(30, 90), ...extra }; J.ini.push(e); return e; }
 function atira(x, y, ang, v) { if (J.balas.length < 130) J.balas.push({ x, y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v }); }
-const mira = e => Math.atan2(J.nave.y - e.y, J.nave.x - e.x), velBala = () => misto(1.9, 3.7, furia()) + J.volta * .25;
+const mira = e => Math.atan2(J.nave.y - e.y, J.nave.x - e.x), velBala = () => (misto(1.9, 3.7, furia()) + J.volta * .25) * J.D.bala;
 function onda() { // quem vem depende da fúria
   const f = furia() + J.fase * .1, op = ['zangao', 'zangao']; if (f > .12) op.push('ferrao'); if (f > .28) op.push('operaria', 'ferrao'); if (f > .5) op.push('besouro', 'operaria'); const t = um(op), x = sorte(50, W - 50);
   if (t === 'zangao') { const n = 4 + (f * 5 | 0), lado = Math.random() < .5 ? 1 : -1, amp = sorte(30, W * .28); for (let i = 0; i < n; i++) cria(t, limite(x, amp + 15, W - amp - 15), -20 - i * 26, { amp, lado, atraso: i * 7 }); }
@@ -283,15 +294,15 @@ function moveInimigo(e) {
 function fere(e, dano) {
   if (e.y < -8) return; e.vida -= dano; e.branco = 3;
   if (e.vida > 0) return Som.toca('acerto'); e.morto = true; const d = INIMIGOS[e.tipo], grande = e.tipo === 'besouro';
-  soma(d.pontos); estoura(e.x, e.y, grande ? 34 : 13, undefined, grande ? 1.7 : 1); Som.toca(grande ? 'grande' : 'estouro'); if (grande) J.tremor = 8; J.furia = Math.min(100, J.furia + (grande ? 1.2 : .28));
+  soma(d.pontos); estoura(e.x, e.y, grande ? 34 : 13, undefined, grande ? 1.7 : 1); Som.toca(grande ? 'grande' : 'estouro'); if (grande) J.tremor = 8; J.furia = Math.min(100, J.furia + (grande ? 1.2 : .28) * J.D.sobe);
   if (e.tipo === 'carga') J.caps.push({ x: e.x, y: e.y, t: 0, forca: J.nave.canhao < 4 && Math.random() < .42, k: Math.random() * 5 | 0 });
 }
-function soma(p) { if (J.demo) return; J.pontos += Math.round(p * (1 + J.furia / 50) / 10) * 10; if (J.pontos >= J.proxVida) { J.proxVida *= 2; J.vidas++; Som.toca('vida'); texto(J.nave.x, J.nave.y - 30, 'Vida extra', '#b6ff6a'); } }
+function soma(p) { if (J.demo) return; J.pontos += Math.round(p * J.D.pontos * (1 + J.furia / 50) / 10) * 10; if (J.pontos >= J.proxVida) { J.proxVida *= 2; J.vidas++; Som.toca('vida'); texto(J.nave.x, J.nave.y - 30, 'Vida extra', '#b6ff6a'); } }
 
 // ---------- rainha (chefe de fase) ----------
 function chamaRainha() {
   Som.toca('alarme'); if (!J.demo) { Som.musica(3, 1.1); Som.nivel(3); } letreiro('A rainha acordou', 'Derrube os canhões primeiro', 170); const k = 1 + J.fase * .22 + J.volta * .4;
-  J.chefe = { x: W / 2, y: -120, t: 0, vida: 150 * k, max: 150 * k, branco: 0, canhoes: [[-94, 14], [94, 14], [-50, -20], [50, -20]].map(([x, y]) => ({ x, y, vida: 26 * k, branco: 0, recarga: sorte(60, 120) })) };
+  J.chefe = { x: W / 2, y: -120, t: 0, vida: 150 * k * J.D.resistencia, max: 150 * k * J.D.resistencia, branco: 0, canhoes: [[-94, 14], [94, 14], [-50, -20], [50, -20]].map(([x, y]) => ({ x, y, vida: 26 * k * J.D.resistencia, branco: 0, recarga: sorte(60, 120) })) };
 }
 function moveRainha() {
   const q = J.chefe, f = furia(); q.t++; if (q.branco > 0) q.branco--; const e = q.e = Math.min(1, W / 290);
@@ -342,7 +353,7 @@ function quadro() {
   for (const s of estrelas) { s.y += s.z * 1.3; if (s.y > H) { s.y = 0; s.x = Math.random(); } } for (const s of nevoas) { s.y += .3; if (s.y > H + s.r) { s.y = -s.r; s.x = Math.random(); } }
   if (!J.demo && J.t % 30 === 0) Som.nivel(J.chefe ? (J.chefe.aberta ? 5 : 3) : 1.3 + J.tf / (REGRAS.duracaoFase * 60) * 3 + furia() * 1.2 + Math.min(1, J.fase * .4)); // quanto mais longe, mais empolgante
   moveNave(); if (!J) return;
-  if (n.viva && !J.demo) J.furia = Math.min(100, J.furia + .011); if (J.demo) J.furia = 30; J.furia = Math.min(J.furia, 65 + J.fase * 18); /* a primeira fase pega mais leve */ J.pico = Math.max(J.pico, J.furia);
+  if (n.viva && !J.demo) J.furia = Math.min(100, J.furia + .011 * J.D.sobe); if (J.demo) J.furia = 30; J.furia = Math.min(J.furia, 65 + J.fase * 18, J.D.teto + J.fase * 4); /* a primeira fase pega mais leve */ J.pico = Math.max(J.pico, J.furia);
   if (J.aviso < 3 && J.furia >= AVISOS[J.aviso][0]) { if (!J.letreiro && !J.demo) letreiro(AVISOS[J.aviso][1], '', 100); J.aviso++; } while (J.aviso > 0 && J.furia < AVISOS[J.aviso - 1][0] - 15) J.aviso--;
   // cenário: pedaços de colmeia passando, alguns com torre
   for (const h of J.favos) h.y += 1.1; J.favos = J.favos.filter(h => h.y < H + 40);
@@ -350,7 +361,7 @@ function quadro() {
     for (let i = 0; i < tam * 2 + 3; i++) { vaga.add(q + ',' + r); const d = um([[1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]]); q = limite(q + d[0], -2, 2); r = limite(r + d[1], -3, 3); }
     for (const v of vaga) { const [a, b] = v.split(',').map(Number), x = x0 + a * 39, y = -190 + (b + a / 2) * 46, t = Math.random() < .3 ? 1 : Math.random() < .5 ? 0 : 2; J.favos.push({ x, y, t, f: J.fase % 3 }); if (t === 2 && !J.chefe && x > 24 && x < W - 24 && Math.random() < .3 + furia() * .4) cria('torre', x, y); } }
   // ondas de inimigos
-  if (J.chefe) moveRainha(); else { J.tf++; if (J.tf > REGRAS.duracaoFase * 60 && !J.demo) { if (J.ini.length < 3) chamaRainha(); } else if (--J.proxOnda < 0) { onda(); J.proxOnda = misto(118, 44, furia()) - J.volta * 5; } }
+  if (J.chefe) moveRainha(); else { J.tf++; if (J.tf > REGRAS.duracaoFase * 60 && !J.demo) { if (J.ini.length < 3) chamaRainha(); } else if (--J.proxOnda < 0) { onda(); J.proxOnda = (misto(118, 44, furia()) - J.volta * 5) * J.D.onda; } }
   if (--J.carga < 0) { J.carga = sorte(420, 620); const s = Math.random() < .5 ? 1 : -1; cria('carga', s > 0 ? -30 : W + 30, 90, { y0: sorte(80, 190), vx: s * 1.3 }); }
   for (const e of J.ini) { moveInimigo(e); if (n.viva && !e.morto && e.tipo !== 'torre' && Math.hypot(e.x - n.x, e.y - n.y) < e.raio + 7) { perde(); fere(e, 6); } }
   // tiros da nave
@@ -411,10 +422,11 @@ const mostra = t => { palco.dataset.tela = t; if (t !== 'jogo') { teclas.clear()
 function joga() { Som.liga(); novo(false); Som.musica(0, 0, true); mostra('jogo'); }
 function acabou() {
   Som.musica(-1); Som.toca('lamento'); const bateu = J.pontos > recorde; if (bateu) { recorde = J.pontos; try { localStorage.setItem('vespeiro-recorde', recorde); } catch { } }
-  $('#fimTitulo').textContent = bateu ? 'Novo recorde!' : 'Fim de voo'; $('#pontos').textContent = J.pontos.toLocaleString('pt-BR'); $('#fimTexto').textContent = `Você chegou à fase ${J.fase + 1}, e a fúria da colmeia bateu em ${Math.round(J.pico)}%.` + (bateu ? '' : ` Recorde: ${recorde.toLocaleString('pt-BR')}.`); mostra('fim'); J.demo = false; J.nave.viva = false; J.espera = 1e9;
+  $('#fimTitulo').textContent = bateu ? 'Novo recorde!' : 'Fim de voo'; $('#pontos').textContent = J.pontos.toLocaleString('pt-BR'); $('#fimTexto').textContent = `No ${{ facil: 'fácil', medio: 'médio', dificil: 'difícil' }[nivel]}, você chegou à fase ${J.fase + 1}, e a fúria da colmeia bateu em ${Math.round(J.pico)}%.` + (bateu ? '' : ` Recorde: ${recorde.toLocaleString('pt-BR')}.`); mostra('fim'); J.demo = false; J.nave.viva = false; J.espera = 1e9;
 }
 const inicio = () => { Som.musica(-1); Som.para(false); novo(true); mostra('inicio'); }, pausa = () => { if (palco.dataset.tela === 'jogo') { mostra('pausa'); Som.para(true); } }, volta = () => { Som.liga(); mostra('jogo'); };
 $('#btJogar').onclick = $('#btDenovo').onclick = joga; $('#btPausa').onclick = pausa; $('#btVoltar').onclick = volta; $('#btSair').onclick = $('#btInicio').onclick = inicio;
+const pintaNivel = () => document.querySelectorAll('[data-nivel]').forEach(b => b.setAttribute('aria-pressed', b.dataset.nivel === nivel)); document.querySelectorAll('[data-nivel]').forEach(b => b.onclick = () => { nivel = b.dataset.nivel; try { localStorage.setItem('vespeiro-nivel', nivel); } catch { } pintaNivel(); }); pintaNivel();
 const rotulo = () => document.querySelectorAll('[data-som]').forEach(b => b.textContent = 'Som: ' + (Som.mudo ? 'desligado' : 'ligado')); document.querySelectorAll('[data-som]').forEach(b => b.onclick = () => { Som.mudar(); rotulo(); }); rotulo();
 tela.addEventListener('pointerdown', e => { if (palco.dataset.tela !== 'jogo') return; e.preventDefault(); dedo = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { tela.setPointerCapture(e.pointerId); } catch { } });
 tela.addEventListener('pointermove', e => {
