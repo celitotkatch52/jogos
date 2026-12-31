@@ -6,7 +6,7 @@
 // ============================================================
 const ORIGEM = 'https://codeload.github.com/celitotkatch52/jogos/zip/refs/heads/master';
 const IGNORA = ['.github', 'repetidor', 'README.md', '.gitignore'];
-const TIPOS = ['html', 'js', 'css', 'jpg', 'png', 'webp', 'svg', 'woff2', 'mp3', 'json', 'txt'];
+const TIPOS = ['html', 'js', 'css', 'jpg', 'png', 'webp', 'svg', 'woff2', 'mp3', 'json', 'txt', 'webmanifest'];
 const LIMITE = 60 * 1024 * 1024;
 
 header('Content-Type: text/plain; charset=utf-8'); header('Cache-Control: no-store');
@@ -35,7 +35,7 @@ for ($i = 0; $i < $z->numFiles; $i++) {
   if ($rel === '' || substr($rel, -1) === '/') continue;
   if (in_array(explode('/', $rel)[0], IGNORA, true)) continue;
   if (preg_match('#(^|/)\.\.(/|$)|^/|\\\\#', $rel)) fim(502, 'Nome de arquivo estranho no pacote. Nada mudou.');
-  if (!in_array($rel, ['.htaccess', 'atualizar.php', 'steel-rumble/sala.php'], true) && !in_array(strtolower(pathinfo($rel, PATHINFO_EXTENSION)), TIPOS, true)) continue;
+  if (!in_array($rel, ['.htaccess', 'atualizar.php', 'steel-rumble/sala.php', 'jungle-rush/ranking.php'], true) && !in_array(strtolower(pathinfo($rel, PATHINFO_EXTENSION)), TIPOS, true)) continue;
   $dado = $z->getFromIndex($i); if ($dado === false || ($total += strlen($dado)) > LIMITE) fim(502, 'O pacote veio com defeito. Nada mudou.');
   $novos[$rel] = $dado;
 }

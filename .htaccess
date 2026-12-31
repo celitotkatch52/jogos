@@ -7,3 +7,4 @@ RedirectMatch 404 (?i)/(README\.md|servidor)(/|$)
     Header set Cache-Control "no-cache"
   </FilesMatch>
 </IfModule>
+AddType application/manifest+json .webmanifest
