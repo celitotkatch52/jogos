@@ -1,14 +1,21 @@
 // SOM E MÚSICA do Asas de Combate, tudo gerado na hora.
-let ac, mesa, trilha, motor, chiado; export const estado = { mudo: false };
+let ac, mesa, trilha, motor, chiado, agua; export const estado = { mudo: false };
 export function liga() {
   if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } mesa = ac.createGain(); const c = ac.createDynamicsCompressor(); mesa.connect(c); c.connect(ac.destination); trilha = ac.createGain(); trilha.gain.value = .42; trilha.connect(mesa);
     chiado = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = chiado.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const s = ac.createBufferSource(), f = ac.createBiquadFilter(), v = ac.createGain(), o = ac.createOscillator(), vo = ac.createGain(); s.buffer = chiado; s.loop = true; f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = .6; v.gain.value = 0; o.type = 'sawtooth'; o.frequency.value = 62; vo.gain.value = .12; s.connect(f); o.connect(vo).connect(f); f.connect(v).connect(mesa); s.start(); o.start(); motor = { f, v, o }; }
   ac.resume(); mesa.gain.value = estado.mudo ? 0 : .8;
 }
+// alguns celulares não liberam o áudio no primeiro toque: tenta de novo a cada toque, até sair som
+let marca = -1, quando = 0;
+function acorda() {
+  if (!ac) return liga(); if (ac.state !== 'running') { ac.resume(); marca = -1; return; }
+  const h = performance.now(); if (h - quando < 400) return; if (ac.currentTime === marca) { ac.close().catch(() => { }); ac = motor = agua = null; marca = -1; liga(); return; } marca = ac.currentTime; quando = h; // diz que toca, mas o relógio parou: começa outro
+}
+for (const e of ['touchstart', 'touchend', 'pointerup', 'click', 'keydown']) addEventListener(e, acorda, { passive: true, capture: true });
 export const dorme = () => ac?.suspend();
 export function ronco(vol, forca) { if (motor) { const t = ac.currentTime; motor.v.gain.setTargetAtTime(vol, t, .08); motor.f.frequency.setTargetAtTime(330 + forca * 420, t, .12); motor.o.frequency.setTargetAtTime(56 + forca * 30, t, .12); } }
-let agua; export function chuva(v) { if (!ac) return; if (!agua) { if (!v) return; const s = ac.createBufferSource(), f = ac.createBiquadFilter(); agua = ac.createGain(); s.buffer = chiado; s.loop = true; f.type = 'highpass'; f.frequency.value = 1800; agua.gain.value = 0; s.connect(f).connect(agua).connect(mesa); s.start(); } agua.gain.setTargetAtTime(v, ac.currentTime, .6); }
+export function chuva(v) { if (!ac) return; if (!agua) { if (!v) return; const s = ac.createBufferSource(), f = ac.createBiquadFilter(); agua = ac.createGain(); s.buffer = chiado; s.loop = true; f.type = 'highpass'; f.frequency.value = 1800; agua.gain.value = 0; s.connect(f).connect(agua).connect(mesa); s.start(); } agua.gain.setTargetAtTime(v, ac.currentTime, .6); }
 const agora = () => ac ? ac.currentTime : 0;
 function nota(tipo, a, b, dur, vol, t = agora(), para = mesa) { if (!ac) return; const o = ac.createOscillator(), v = ac.createGain(); o.type = tipo; o.frequency.setValueAtTime(a, t); if (a !== b) o.frequency.exponentialRampToValueAtTime(b, t + dur); v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(v).connect(para); o.start(t); o.stop(t + dur + .02); }
 function ruido(freq, dur, vol, tipo = 'lowpass', t = agora(), para = mesa, fim = 70) { if (!ac) return; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), v = ac.createGain(); s.buffer = chiado; f.type = tipo; f.frequency.setValueAtTime(freq, t); if (tipo === 'lowpass') f.frequency.exponentialRampToValueAtTime(fim, t + dur); v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(.001, t + dur); s.connect(f).connect(v).connect(para); s.start(t, Math.random()); s.stop(t + dur + .02); }
