@@ -14,6 +14,7 @@ Ramos:
 | `jungle-rush/` | Cópia aprovada do Jungle Rush | `Tkatch-01/fuga-da-onca`, ramo `jungle-rush/fliperama` |
 | `vespeiro/` | Cópia aprovada do Vespeiro | `celitotkatch52/vespeiro` |
 | `rasante/` | Jogo do rio (o original mora aqui mesmo) | este repositório |
+| `carcara/` | Jogo do caça em 3D (o original mora aqui mesmo). `three.js` é a biblioteca Three.js 0.188 (licença MIT), já reduzida | este repositório |
 | `conta.php`, `conta.js` | Cadastro único: contas, progresso e ranking | este repositório |
 | `capas/` | Imagens das máquinas e do convite do WhatsApp | aqui mesmo |
 
