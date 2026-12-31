@@ -15,18 +15,30 @@ function asa(pts, esp, y, h, sobe = 0, gira = 0, x0 = 0) { const s = new T.Shape
 const espelho = g => { const e = g.clone(), p = e.attributes.position; for (let i = 0; i < p.count; i += 3) { const v = []; for (let k = 0; k < 3; k++) v.push([-p.getX(i + k), p.getY(i + k), p.getZ(i + k)]);[v[1], v[2]] = [v[2], v[1]]; v.forEach((q, k) => p.setXYZ(i + k, ...q)); } e.computeVertexNormals(); return e; };
 const par = g => [g, espelho(g)], junta = l => T.mergeGeometries(l.map(g => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); return g; })), malha = l => new T.Mesh(junta(l), MAT), caixa = (w, h, d, x, y, z, c) => pinta(new T.BoxGeometry(w, h, d).translate(x, y, z), c), cano = (r, r2, l, x, y, z, c, n = 10) => pinta(new T.CylinderGeometry(r2, r, l, n).rotateX(Math.PI / 2).translate(x, y, z), c);
 
-export function carcara() {
-  const g = new T.Group(), A = '#8f9dab', B = '#6f7d8c', C = '#c3ced8', L = '#ff7a1f', E = '#2a323b';
-  g.add(malha([
-    casco([[-6.4, .05, .05, 0, E], [-5.7, .26, .24, 0, E], [-4.9, .42, .4, .02, C], [-3.5, .62, .58, .08, A], [-1.8, .78, .68, .1, A], [.2, 1.0, .66, .06, A], [2.4, 1.05, .6, .04, B], [4.1, .88, .5, .04, B], [4.6, .7, .42, .04, E]]),
-    ...par(casco([[-2.5, .4, .46, -.1, E], [-2.35, .48, .52, -.1, C], [0, .56, .56, -.08, A], [3, .56, .52, -.02, B], [4.3, .5, .48, 0, B]], 8, 1.02, .5)),
-    ...par(asa([[.8, -2.6], [1.5, -1.5], [5.2, 1.7], [5.3, 2.7], [4.6, 2.95], [1.2, 3]], .13, -.02, A, -.02)), ...par(asa([[4.35, .95], [5.25, 1.72], [5.36, 2.72], [4.62, 2.98]], .16, -.02, L, -.02)), ...par(asa([[1, 3.2], [3.1, 4.6], [3.1, 5.3], [1, 5]], .1, 0, B, -.03)),
-    ...par(asa([[0, 1.9], [2.35, 3.7], [2.45, 4.7], [0, 4.4]], .1, .35, B, 0, Math.PI / 2 - .3, 1.05)), ...par(asa([[1.85, 3.3], [2.37, 3.7], [2.47, 4.72], [1.9, 4.65]], .13, .35, L, 0, Math.PI / 2 - .3, 1.05)),
-    casco([[-1.6, .16, .12, .78, L], [-.6, .2, .16, .8, L], [2.6, .12, .08, .7, L], [3.4, .02, .02, .6, L]], 6),
-    ...par(cano(.09, .06, 2, 5.32, -.05, 1.5, '#f0f3f5', 6)), ...par(cano(.13, .13, 2.4, 3.3, -.42, 1.4, '#f0f3f5', 7)), ...par(cano(.14, .01, .5, 3.3, -.42, -.05, L, 7)), ...par(caixa(.1, .3, .9, 3.3, -.24, 1.5, B)), ...par(cano(.5, .42, .7, .62, .02, 4.85, '#3a4149', 12)),
-  ]));
-  const vidro = new T.Mesh(casco([[-4.4, .05, .04, .42, '#1c3a52'], [-3.9, .3, .3, .52, '#1c3a52'], [-3, .42, .5, .6, '#2a5676'], [-2, .4, .44, .64, '#1c3a52'], [-1, .16, .12, .66, '#1c3a52']], 10, 0, 1), new T.MeshPhongMaterial({ vertexColors: true, shininess: 160, specular: '#ffffff' })); g.add(vidro);
-  const fogo = [-.62, .62].map(x => { const f = new T.Group(); for (const [r, l, c, o] of [[.4, 3.4, '#ff6a1a', .55], [.24, 2.1, '#ffe9b0', .95]]) { const m = new T.Mesh(new T.ConeGeometry(r, l, 10, 1, true).rotateX(Math.PI / 2).translate(0, 0, l / 2), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: T.AdditiveBlending, depthWrite: false, fog: false })); f.add(m); } f.position.set(x, .02, 5.1); g.add(f); return f; });
+// O CAÇA segue a folha de desenho (fotos/caca.jpg): as medidas saem das vistas, e a pintura é a própria folha, projetada
+// de cima nas partes que olham para cima e de lado nas laterais. Cada vista tem o seu mapa de "distância do nariz" para "ponto da figura".
+const FOLHA = [1536, 1024], trilho = pts => z => { let i = 0; while (i < pts.length - 2 && z > pts[i + 1][0]) i++; const [a, b] = pts[i], [c, d] = pts[i + 1]; return b + (d - b) * (z - a) / (c - a); };
+const cimaY = trilho([[-5.8, 20], [-5, 45], [-2.6, 172], [5.2, 622]]), ladoX = trilho([[-5.8, 727], [-5, 806], [-2.6, 972], [5.2, 1498]]);
+function veste(l) {
+  const g = junta(l), p = g.attributes.position, uv = new Float32Array(p.count * 2), a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), n = new T.Vector3();
+  for (let i = 0; i < p.count; i += 3) { a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2); n.copy(b).sub(a).cross(c.clone().sub(a)).normalize(); [a, b, c].forEach((v, k) => { const [x, y] = Math.abs(n.y) > .42 || Math.abs(n.z) > .85 ? [367.5 + v.x * 54.7, cimaY(v.z)] : [ladoX(v.z), 405 - v.y * 70.1]; uv[(i + k) * 2] = x / FOLHA[0]; uv[(i + k) * 2 + 1] = 1 - y / FOLHA[1]; }); }
+  g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.deleteAttribute('color'); g.deleteAttribute('normal'); return T.toCreasedNormals(g, .62);
+}
+export function caca() {
+  const g = new T.Group(), q = '#fff', foto = new T.TextureLoader().load('fotos/caca.jpg'); foto.colorSpace = T.SRGBColorSpace; foto.anisotropy = 8;
+  const pele = new T.MeshPhongMaterial({ map: foto, shininess: 38, specular: '#5a626c' }), oco = '#17191d';
+  g.add(new T.Mesh(veste([
+    casco([[-5.8, .03, .03, .05, q], [-5.55, .27, .2, .06, q], [-5, .45, .36, .09, q], [-4.2, .54, .44, .12, q], [-3.2, .6, .5, .14, q], [-2.55, .72, .52, .13, q], [-2, 1.08, .5, .08, q], [-1.2, 1.44, .5, .03, q], [-.5, 1.72, .5, 0, q], [1, 1.8, .5, 0, q], [2.4, 1.7, .48, 0, q], [3.4, 1.5, .44, 0, q], [4.2, 1.1, .34, 0, q]], 24, 0, .86),
+    casco([[-3, .3, .2, .5, q], [-2.2, .46, .36, .5, q], [-.6, .5, .4, .42, q], [1.6, .42, .38, .36, q], [3.6, .28, .3, .3, q], [5, .1, .14, .16, q]], 14, 0, .9),
+    ...par(casco([[-2.05, .5, .42, -.34, q], [-1, .55, .46, -.3, q], [.8, .6, .52, -.18, q], [2.4, .64, .62, 0, q], [4, .63, .62, .04, q], [4.3, .6, .59, .05, q]], 20, .84, .88)),
+    ...par(asa([[1.2, -.66], [1.7, -.62], [5.16, 1.65], [5.58, 1.87], [5.76, 2.51], [3.7, 2.6], [2.2, 2.75], [1.4, 3.17]], .11, .03, q, -.012)),
+    ...par(asa([[1.1, 3.05], [1.68, 3.17], [3.56, 4.77], [3.56, 5.03], [3.42, 5.4], [1.64, 4.94], [1.1, 4.6]], .08, -.02, q, -.03)),
+    ...par(asa([[.1, 1.76], [2.3, 3.5], [2.38, 3.56], [2.36, 4.28], [.1, 4.1]], .09, .24, q, 0, Math.PI / 2 - .15, 1.34)),
+  ]), pele));
+  // bicos dos motores, entradas de ar e a cabine dourada
+  g.add(malha([...par(cano(.6, .56, .35, .84, .05, 4.42, '#5c5652', 20)), ...par(cano(.5, .59, .7, .84, .05, 4.9, '#3f3a38', 20)), ...par(pinta(new T.CylinderGeometry(.45, .45, .04, 20).rotateX(Math.PI / 2).translate(.84, .05, 5.26), '#6b2a10')), ...par(caixa(.78, .62, .04, .84, -.36, -2.07, oco)), caixa(.1, .16, 1.2, 0, .1, 5, '#4a4745')]));
+  g.add(new T.Mesh(T.toCreasedNormals(casco([[-5, .06, .04, .36, '#6b4a16'], [-4.7, .3, .24, .48, '#b98328'], [-4.1, .42, .42, .58, '#8a5f1c'], [-3.4, .43, .44, .62, '#c8923a'], [-2.8, .33, .28, .62, '#7a5418'], [-2.4, .12, .08, .66, '#4d3a1c']], 18, 0, 1), 1.2), new T.MeshPhongMaterial({ vertexColors: true, shininess: 190, specular: '#fff4d0' })));
+  const fogo = [-.84, .84].map(x => { const f = new T.Group(); for (const [r, l, c, o] of [[.44, 3.6, '#ff6a1a', .5], [.28, 2.2, '#ffe9b0', .95]]) f.add(new T.Mesh(new T.ConeGeometry(r, l, 14, 1, true).rotateX(Math.PI / 2).translate(0, 0, l / 2), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: T.AdditiveBlending, depthWrite: false, fog: false }))); f.position.set(x, .05, 5.27); g.add(f); return f; });
   return { g, fogo };
 }
 const I = { a: '#7d3440', b: '#572832', c: '#3c2029', y: '#f2c230', k: '#241a20', g: '#59664a', h: '#3f4a36', s: '#8b8f86' };
@@ -42,7 +54,7 @@ const guarda = {}; // moldes prontos: cada inimigo novo é só uma cópia leve
 export function inimigo(t) { const m = (guarda[t] ??= FAZ[t]()).clone(); m.traverse(o => { if (o === m) return; }); const f = guarda[t].children; f.forEach((c, i) => { for (const k of ['helice', 'canhao']) if (guarda[t].userData[k] === c) m.userData = { ...m.userData, [k]: m.children[i] }; }); return m; }
 const rochas = {};
 export function obstaculo(t, corDaRocha, mapa) {
-  const mat = rochas[corDaRocha] ??= new T.MeshLambertMaterial({ color: corDaRocha, map: mapa, flatShading: true });
+  const mat = rochas[corDaRocha] ??= new T.MeshLambertMaterial({ color: mapa?.foto ? '#fff' : corDaRocha, map: mapa?.foto || mapa?.grao, flatShading: true });
   if (t === 'arco') { const g = guarda.arco ??= (() => { const g = new T.TorusGeometry(17, 3.6, 7, 22, Math.PI * 1.16); g.rotateZ(-.08 * Math.PI); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = 1 + Math.sin(x * 1.7 + y) * .035 + Math.sin(y * 2.3 + z * 2) * .035; p.setXYZ(i, x * n, y * n, z * (1.25 + Math.sin(x + y * 1.4) * .25)); } const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 5, u.getY(i) * 1.6); g.computeVertexNormals(); return g; })(); return new T.Mesh(g, mat); }
   if (t === 'agulha') { const g = guarda.agulha ??= (() => { const g = new T.CylinderGeometry(2.2, 4.3, 46, 9, 9); g.translate(0, 21, 0); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = 1 + Math.sin(y * .7) * .13 + Math.sin(p.getX(i) * 3 + y) * .08; p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 2, u.getY(i) * 4); g.computeVertexNormals(); return g; })(); return new T.Mesh(g, mat); }
   if (t === 'ponte') return new T.Mesh(guarda.ponte ??= junta([caixa(110, 1.1, 6, 0, 0, 0, '#8d949b'), caixa(110, .9, .35, 0, 1, 3, '#e0533a'), caixa(110, .9, .35, 0, 1, -3, '#e0533a'), ...[-15, 15].flatMap(x => [caixa(2, 34, 2.6, x, -17, 0, '#737b83'), caixa(3.4, 1.4, 5, x, -1.2, 0, '#737b83')]), ...Array.from({ length: 11 }, (_, i) => caixa(.5, 2.4, 5.4, -50 + i * 10, -1.2, 0, '#5d656d'))]), MAT);

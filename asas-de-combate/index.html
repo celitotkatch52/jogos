@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Carcará</title>
+<title>Asas de Combate</title>
 <meta name="description" content="Voe baixo por desfiladeiros, túneis e montanhas a bordo de um caça.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#16202a">
@@ -27,8 +27,8 @@ body { font: 700 17px/1.4 Barlow, sans-serif; color: var(--claro); touch-action:
 #missil { right: calc(30px + env(safe-area-inset-right)); bottom: calc(140px + env(safe-area-inset-bottom)); width: 76px; height: 76px; font-size: 13px !important; background: #16202ab8; } #missil:active { background: #3a4a5a; } #nm { display: block; font-size: 23px; color: var(--mira); }
 @media (orientation: landscape) { #missil { right: calc(132px + env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); } }
 @media (hover: hover) and (pointer: fine) { #tiro { display: none; } #missil { right: 18px !important; bottom: 18px !important; } }
-.tela { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 11px; padding: 20px 22px calc(24px + env(safe-area-inset-bottom)); text-align: center; background: linear-gradient(#16202a00 38%, #16202ae0 76%); overflow: auto; touch-action: pan-y; } #fim, #parado { justify-content: safe center; background: #16202ad6; }
-h1 { position: absolute; top: 9%; left: 0; right: 0; font: clamp(40px, 11.5vw, 104px)/1 Bungee, sans-serif; color: var(--claro); text-shadow: 0 .05em 0 var(--fogo), 0 .1em 0 #a83808, 0 .1em 24px #16202a80; } @media (max-height: 480px) { h1 { font-size: 15vh; top: 5%; } }
+.tela { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 11px; padding: 20px 22px calc(24px + env(safe-area-inset-bottom)); text-align: center; background: linear-gradient(#16202a00 38%, #16202ae0 76%); overflow: auto; touch-action: pan-y; } #abre { background: linear-gradient(#16202a00 45%, #16202aee 84%), url(fotos/abertura.jpg) 50% 30% / cover; } #fim, #parado { justify-content: safe center; background: #16202ad6; }
+h1 { position: absolute; top: 9%; left: 0; right: 0; font: clamp(38px, 10.5vw, 84px)/1 Bungee, sans-serif; color: var(--claro); text-shadow: 0 .05em 0 var(--fogo), 0 .1em 0 #a83808, 0 .1em 24px #16202a80; } @media (max-height: 480px) { h1 { font-size: 15vh; top: 5%; } }
 h2 { font: 30px/1.1 Bungee, sans-serif; color: var(--mira); } .tela p { max-width: 40ch; text-wrap: balance; } .grande { font: 46px/1 Bungee, sans-serif; }
 .b { font: 23px/1 Bungee, sans-serif; min-height: 58px; padding: 16px 38px 14px; border: 0; border-radius: 13px; background: var(--fogo); color: #fff; box-shadow: 0 6px 0 #a83808; cursor: pointer; } .b:active { transform: translateY(4px); box-shadow: 0 2px 0 #a83808; } .l { font: inherit; color: inherit; background: none; border: 0; min-height: 44px; padding: 8px 14px; text-decoration: underline; cursor: pointer; } a.l { display: inline-grid; place-items: center; } button:focus-visible, a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 ol { list-style: none; padding: 0; width: min(100%, 300px); } li { display: flex; gap: 10px; padding: 5px 10px; font-variant-numeric: tabular-nums; } li span:nth-child(2) { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } li:nth-child(odd) { background: #f4f6f214; } li.eu { background: var(--mira); color: var(--tinta); border-radius: 6px; }
@@ -40,12 +40,12 @@ ol { list-style: none; padding: 0; width: min(100%, 300px); } li { display: flex
   <div id="placar" hidden><span id="pontos">0</span><span id="vidas"></span><button id="pausa" aria-label="Pausar">II</button><div id="energia" class="barra" role="img" aria-label="Energia"><b></b></div><div id="chefe" hidden><div class="barra"><b></b></div>Fortaleza voadora</div></div>
   <div id="recado" role="status"></div><div id="aviso"></div>
   <div id="botoes" hidden><button id="missil"><span id="nm">4</span>Míssil</button><button id="tiro">Tiro</button></div>
-  <section class="tela" id="abre"><h1>Carcará</h1><p id="ajuda"></p><button class="b" id="joga">Decolar</button><p id="melhor"></p><button class="l som"></button></section>
+  <section class="tela" id="abre"><h1>Asas de Combate</h1><p id="ajuda"></p><button class="b" id="joga">Decolar</button><p id="melhor"></p><button class="l som"></button></section>
   <section class="tela" id="parado" hidden><h2>Pausa</h2><button class="b" id="segue">Continuar</button><button class="l som"></button><button class="l" id="larga">Encerrar o voo</button></section>
   <section class="tela" id="fim" hidden><h2 id="t-fim"></h2><div class="grande" id="p-fim"></div><p id="d-fim"></p><ol id="lista"></ol><p id="convite"></p><button class="b" id="outra">Decolar de novo</button><a class="l" href="../">Voltar ao fliperama</a></section>
 </main>
 <script type="module" src="jogo.js"></script>
 <!-- no fliperama, leva o recorde para a conta da pessoa e traz o ranking -->
-<script src="../conta.js" data-jogo="carcara" async></script>
+<script src="../conta.js" data-jogo="asas-de-combate" async></script>
 </body>
 </html>

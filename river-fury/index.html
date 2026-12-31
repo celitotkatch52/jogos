@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Rasante</title>
+<title>River Fury</title>
 <meta name="description" content="Suba o rio voando baixo, exploda as pontes e não deixe o combustível acabar.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#0c2a2e">
@@ -27,7 +27,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-renderin
 #recado { position: absolute; left: 0; right: 0; top: 27%; text-align: center; font: 25px/1.15 Bungee, sans-serif; text-shadow: 0 3px 0 var(--tinta), 0 0 12px var(--tinta); pointer-events: none; opacity: 0; transition: opacity .25s; } #recado.vai { opacity: 1; }
 .tela { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 12px; padding: 24px 22px calc(26px + env(safe-area-inset-bottom)); text-align: center; background: linear-gradient(#0c1d2200 30%, #0c1d22d9 66%); overflow: auto; touch-action: pan-y; }
 #fim, #parado { justify-content: safe center; background: #0c1d22db; } [hidden] { display: none !important; }
-h1 { position: absolute; top: 13%; left: 0; right: 0; font: clamp(44px, 12.5dvw, 74px)/1 Bungee, sans-serif; color: var(--sol); text-shadow: 0 3px 0 #b8321a, 0 6px 0 #b8321a, 0 9px 0 var(--tinta); } @media (min-aspect-ratio: 64/100) { h1 { font-size: 8dvh; } }
+h1 { position: absolute; top: 13%; left: 0; right: 0; font: clamp(38px, 11dvw, 66px)/1 Bungee, sans-serif; color: var(--sol); text-shadow: 0 3px 0 #b8321a, 0 6px 0 #b8321a, 0 9px 0 var(--tinta); } @media (min-aspect-ratio: 64/100) { h1 { font-size: 7dvh; } }
 h2 { font: 30px/1.1 Bungee, sans-serif; color: var(--sol); } .tela p { max-width: 34ch; text-wrap: balance; } .grande { font: 44px/1 Bungee, sans-serif; }
 .b { font: 23px/1 Bungee, sans-serif; min-height: 58px; padding: 16px 38px 14px; border: 0; border-radius: 13px; background: var(--brasa); color: #fff; box-shadow: 0 6px 0 #a52c12; cursor: pointer; } .b:active { transform: translateY(4px); box-shadow: 0 2px 0 #a52c12; }
 .l { font: inherit; color: inherit; background: none; border: 0; min-height: 44px; padding: 8px 14px; text-decoration: underline; cursor: pointer; } a.l { display: inline-grid; place-items: center; }
@@ -41,14 +41,14 @@ ol { list-style: none; padding: 0; width: min(100%, 300px); } li { display: flex
   <div id="placar" hidden><span id="pontos">0</span><span id="vidas"></span><button id="pausa" aria-label="Pausar">II</button><div id="tanque">Combustível<i><b></b></i></div></div>
   <div id="recado" role="status"></div>
   <button id="tiro" hidden>Tiro</button>
-  <section class="tela" id="abre"><h1>Rasante</h1>
+  <section class="tela" id="abre"><h1>River Fury</h1>
     <p id="ajuda"></p><button class="b" id="joga">Voar</button><p id="melhor"></p><button class="l som"></button></section>
   <section class="tela" id="parado" hidden><h2>Pausa</h2><button class="b" id="segue">Continuar</button><button class="l som"></button><button class="l" id="larga">Encerrar o voo</button></section>
   <section class="tela" id="fim" hidden><h2 id="t-fim"></h2><div class="grande" id="p-fim"></div><p id="d-fim"></p><ol id="lista"></ol><p id="convite"></p><button class="b" id="outra">Voar de novo</button><a class="l" href="../">Voltar ao fliperama</a></section>
 </main>
 <script>
 // ============================================================
-//  RASANTE — um hidroavião subindo um rio da Amazônia, no espírito dos jogos de rio dos anos 80.
+//  RIVER FURY — um hidroavião subindo um rio da Amazônia, no espírito dos jogos de rio dos anos 80.
 //  Tudo é desenhado e tocado por código. Para mudar o jeito do jogo, comece por REGRAS.
 // ============================================================
 const REGRAS = {
@@ -145,7 +145,7 @@ ART.tanque = (() => { const f = document.createElement('canvas'); f.width = 18; 
 const TAM = { barco: [21, 11], heli: [17, 10], jato: [18, 7], balao: [13, 16], tanque: [18, 28] };
 
 /* ---------- som e música ---------- */
-let ac, mesa, trilha, motor, mudo = pega('rasante-mudo') === '1', chiado;
+let ac, mesa, trilha, motor, mudo = pega('river-mudo') === '1', chiado;
 function ligaSom() {
   if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } mesa = ac.createGain(); const comp = ac.createDynamicsCompressor(); mesa.connect(comp).connect(ac.destination); trilha = ac.createGain(); trilha.gain.value = .5; trilha.connect(mesa);
     chiado = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = chiado.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -175,7 +175,7 @@ function musica() {
 }
 
 /* ---------- o voo ---------- */
-let vitrine = 90, modo = 'abre', E, recorde = +pega('rasante-recorde') || 0, tempo = 0, cam = 0, treme = 0, cacos = [], bichos = [];
+let vitrine = 90, modo = 'abre', E, recorde = +pega('river-recorde') || 0, tempo = 0, cam = 0, treme = 0, cacos = [], bichos = [];
 const tecla = {}, dedo = { id: null, x0: 0, y0: 0, ax: 0, dy: 0 }; let atirando = false;
 function novo() { E = { pontos: 0, vidas: REGRAS.vidas, trecho: 0, inicio: 0, extra: REGRAS.vidaExtraACada, derrubou: {} }; comeca(0); modo = 'voo'; passo = 0; mostra(); }
 function comeca(i) {
@@ -250,16 +250,16 @@ function desenha() {
 function nave(x, y, incl) { const f = ART.aviao, w = Math.round(f.width * (1 - Math.abs(incl) * .28)); g.globalAlpha = .3; g.fillStyle = '#0c1d22'; g.fillRect(Math.round(x - w / 2 + 9), Math.round(y + 8), w, 4); g.fillRect(Math.round(x + 7), Math.round(y + 2), 4, 16); g.globalAlpha = 1; x = Math.round(x); y = Math.round(y); g.drawImage(f, x - (w >> 1), y - 9 , w, f.height); g.fillStyle = tempo * 30 % 2 > 1 ? '#fff3d6' : '#c9d2dc'; const h = tempo * 30 % 2 > 1 ? 4 : 2; g.fillRect(x - h, y - 10, h * 2 + 1, 1); }
 
 /* ---------- telas ---------- */
-function acaba() { modo = 'fim'; $('recado').classList.remove('vai'); const bateu = E.pontos > recorde; if (bateu) { recorde = E.pontos; poe('rasante-recorde', recorde); } $('t-fim').textContent = bateu ? 'Novo recorde!' : 'Fim do voo'; $('p-fim').textContent = num(E.pontos); const p = E.trecho; $('d-fim').textContent = `${p === 1 ? '1 ponte' : p + ' pontes'} no caminho${bateu ? '' : '. Seu recorde: ' + num(recorde)}.`; $('fim').hidden = false; $('placar').hidden = $('tiro').hidden = true; $('outra').disabled = true; setTimeout(() => $('outra').disabled = false, 500); ranking(); }
+function acaba() { modo = 'fim'; $('recado').classList.remove('vai'); const bateu = E.pontos > recorde; if (bateu) { recorde = E.pontos; poe('river-recorde', recorde); } $('t-fim').textContent = bateu ? 'Novo recorde!' : 'Fim do voo'; $('p-fim').textContent = num(E.pontos); const p = E.trecho; $('d-fim').textContent = `${p === 1 ? '1 ponte' : p + ' pontes'} no caminho${bateu ? '' : '. Seu recorde: ' + num(recorde)}.`; $('fim').hidden = false; $('placar').hidden = $('tiro').hidden = true; $('outra').disabled = true; setTimeout(() => $('outra').disabled = false, 500); ranking(); }
 // o ranking sai dos recordes das contas do fliperama; sem ele (ou sem internet), só não aparece
 async function ranking() {
   $('lista').replaceChildren(); $('convite').textContent = ''; if (typeof Conta === 'undefined' || !Conta.ranking) return; const eu = Conta.apelido; if (!eu) $('convite').textContent = 'Crie sua conta na entrada do fliperama para aparecer no ranking.';
-  try { await Conta.sincroniza(); const l = await Conta.ranking('rasante-recorde'); $('lista').replaceChildren(...l.map((r, i) => ({ ...r, i })).filter(r => r.i < 5 || r.apelido === eu).map(r => { const li = document.createElement('li'); if (r.apelido === eu) li.className = 'eu'; for (const t of [r.i + 1 + 'º', r.apelido, num(r.pontos)]) { const s = document.createElement('span'); s.textContent = t; li.append(s); } return li; })); } catch { }
+  try { await Conta.sincroniza(); const l = await Conta.ranking('river-recorde'); $('lista').replaceChildren(...l.map((r, i) => ({ ...r, i })).filter(r => r.i < 5 || r.apelido === eu).map(r => { const li = document.createElement('li'); if (r.apelido === eu) li.className = 'eu'; for (const t of [r.i + 1 + 'º', r.apelido, num(r.pontos)]) { const s = document.createElement('span'); s.textContent = t; li.append(s); } return li; })); } catch { }
 }
 function voa() { ligaSom(); for (const i of ['abre', 'fim', 'parado']) $(i).hidden = true; $('placar').hidden = $('tiro').hidden = false; document.activeElement?.blur(); novo(); }
 function para(v) { if (v && modo === 'voo') { modo = 'pausa'; $('parado').hidden = false; } else if (!v && modo === 'pausa') { modo = 'voo'; ligaSom(); $('parado').hidden = true; document.activeElement?.blur(); } dedo.id = null; atirando = false; for (const k in tecla) tecla[k] = false; }
 $('joga').onclick = $('outra').onclick = voa; $('pausa').onclick = () => para(true); $('segue').onclick = () => para(false); $('larga').onclick = () => { $('parado').hidden = true; acaba(); };
-const rotulo = () => { for (const b of document.querySelectorAll('.som')) b.textContent = 'Som: ' + (mudo ? 'desligado' : 'ligado'); }; for (const b of document.querySelectorAll('.som')) b.onclick = () => { mudo = !mudo; poe('rasante-mudo', mudo ? '1' : '0'); ligaSom(); rotulo(); }; rotulo();
+const rotulo = () => { for (const b of document.querySelectorAll('.som')) b.textContent = 'Som: ' + (mudo ? 'desligado' : 'ligado'); }; for (const b of document.querySelectorAll('.som')) b.onclick = () => { mudo = !mudo; poe('river-mudo', mudo ? '1' : '0'); ligaSom(); rotulo(); }; rotulo();
 $('melhor').textContent = recorde ? 'Seu recorde: ' + num(recorde) : ''; $('ajuda').textContent = matchMedia('(pointer: coarse)').matches ? 'Arraste o dedo para pilotar: para cima acelera, para baixo freia. Passe por cima dos tanques para abastecer.' : 'Setas pilotam, aceleram e freiam. Espaço atira. Passe por cima dos tanques para abastecer.';
 const area = $('jogo'); area.addEventListener('pointerdown', e => { if (modo !== 'voo' || e.target.closest('button')) return; if (e.pointerType === 'mouse') { atirando = true; } if (dedo.id !== null) return; dedo.id = e.pointerId; dedo.x = dedo.x0 = e.clientX; dedo.y = dedo.y0 = e.clientY; dedo.ax = E.x; });
 addEventListener('pointermove', e => { if (e.pointerId !== dedo.id) return; dedo.x = e.clientX; dedo.y = e.clientY; if (Math.abs(dedo.y - dedo.y0) > 75) dedo.y0 = dedo.y + Math.sign(dedo.y0 - dedo.y) * 75; const f = tela.clientWidth / W / 1.35, q = dedo.ax + (dedo.x - dedo.x0) / f, k = E ? lim(q, E.x - 26, E.x + 26) : q; if (q !== k) dedo.x0 = dedo.x - (k - dedo.ax) * f; });
@@ -276,6 +276,6 @@ requestAnimationFrame(roda);
 window.__r = { get E() { return E; }, get cam() { return cam; }, set cam(v) { cam = v; }, get modo() { return modo; }, get H() { return H; }, tecla, quadro, beira, seco, rio, comeca, novo, desenha, LUZES, L, A: ALTO };
 </script>
 <!-- no fliperama, leva o recorde para a conta da pessoa e traz o ranking -->
-<script src="../conta.js" data-jogo="rasante" async></script>
+<script src="../conta.js" data-jogo="river-fury" async></script>
 </body>
 </html>
