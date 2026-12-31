@@ -1,0 +1,9 @@
+# ninguém vê os arquivos internos pela internet
+RedirectMatch 404 /\.git
+RedirectMatch 404 (?i)/(README\.md|servidor)(/|$)
+# jogo atualizado aparece na hora, sem ficar preso na memória do navegador
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html|js|css)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

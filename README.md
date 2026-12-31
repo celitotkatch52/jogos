@@ -1,0 +1,30 @@
+# Jogos
+
+O site **jogos.lojasjatoba.com.br**: a vitrine e a versão aprovada de cada jogo.
+
+Ramos:
+
+- **`main`**: onde a gente prepara as novidades.
+- **`master`**: o que está no ar. Só recebe mudança depois que o Celito aprova.
+
+| Pasta | O que é | Onde o jogo é desenvolvido |
+| --- | --- | --- |
+| `index.html` | A vitrine | aqui mesmo |
+| `steel-rumble/` | Cópia aprovada do Steel Rumble | `celitotkatch52/steel-rumble` |
+| `vespeiro/` | Cópia aprovada do Vespeiro | `celitotkatch52/vespeiro` |
+| `capas/` | Imagens das máquinas e do convite do WhatsApp | aqui mesmo |
+
+O Jungle Rush ainda abre no endereço dele, no Netlify.
+
+**Não mude os jogos aqui.** Mude no repositório de cada um; depois de aprovado, a versão nova é copiada para cá.
+
+## Trocar o nome do site
+
+Procure por `Fliperama Jatobá` no `index.html`: aparece no título, no convite do WhatsApp e no letreiro.
+O nome também está desenhado em `capas/convite.jpg`.
+
+## Colocar um jogo novo
+
+1. Crie uma pasta com o jogo.
+2. Ponha a capa em `capas/` (640 por 800).
+3. No `index.html`, copie uma máquina inteira e troque o endereço, a capa, os textos e as cores.

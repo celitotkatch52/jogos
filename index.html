@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Fliperama Jatobá</title>
+<meta name="description" content="Jogos de graça, feitos em família, para jogar no celular ou no computador.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0a6e">
+<!-- o que aparece quando alguém manda o link no WhatsApp -->
+<meta property="og:title" content="Fliperama Jatobá">
+<meta property="og:description" content="Escolha uma máquina e jogue. É de graça e abre direto no celular.">
+<meta property="og:image" content="https://jogos.lojasjatoba.com.br/capas/convite.jpg">
+<meta property="og:url" content="https://jogos.lojasjatoba.com.br/">
+<meta property="og:type" content="website">
+<link rel="icon" href="capas/icone.svg" type="image/svg+xml">
+<style>
+@font-face { font-family: Bungee; src: url(fontes/bungee.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Barlow; font-weight: 500; src: url(fontes/barlow-500.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Barlow; font-weight: 700; src: url(fontes/barlow-700.woff2) format('woff2'); font-display: swap; }
+:root { color-scheme: dark; --parede: #0b0b78; --fundo: #060642; --luz: #ffcb1f; --tinta: #05052b; --papel: #fff8e2; }
+* { box-sizing: border-box; min-width: 0; margin: 0; }
+body { min-height: 100vh; display: flex; flex-direction: column; overflow-x: clip; background: var(--fundo); color: var(--papel); font: 500 18px/1.45 Barlow, 'Roboto Condensed', sans-serif; }
+h1, h2, .jogar { font-family: Bungee, Impact, sans-serif; font-weight: 400; line-height: 1; }
+a { color: inherit; } a:focus-visible { outline: 4px solid #fff; outline-offset: 4px; }
+
+/* ---- parede com o letreiro ---- */
+header { padding: 30px 16px 26px; text-align: center; background: radial-gradient(ellipse 620px 260px at 50% 0, #2a2ad0, #0b0b7800), var(--parede); }
+h1 { display: inline-block; font-size: clamp(30px, 8.6vw, 60px); color: var(--luz); padding: 16px 22px 14px; border: 5px solid var(--luz); border-radius: 18px; background: var(--tinta); box-shadow: 0 0 0 5px var(--tinta), 0 0 44px #ffcb1f66; text-shadow: 0 0 18px #ffcb1f88; }
+header p { margin-top: 20px; }
+
+/* ---- as máquinas ---- */
+main { flex: 1; background: linear-gradient(var(--parede), #08085c 78%, var(--fundo)); }
+#salao { list-style: none; padding: 14px 16px 0; margin: 0 auto; max-width: 1120px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 44px 34px; justify-items: center; }
+.maq { width: 100%; max-width: 330px; }
+.maq a { display: block; text-decoration: none; filter: drop-shadow(0 18px 14px #0006); }
+.topo { margin: 0 6px; padding: 15px 8px 13px; text-align: center; border-radius: 14px 14px 0 0; background: linear-gradient(#ffffff4d, #fff0 55%), var(--c); border: 5px solid var(--tinta); border-bottom: 0; }
+.topo h2 { font-size: 25px; color: #fff; text-shadow: 0 3px 0 var(--tinta); }
+.corpo { background: linear-gradient(90deg, #0007, #0000 9% 91%, #0007), var(--l); border: 5px solid var(--tinta); padding: 14px 20px 0; }
+.vidro { position: relative; border: 9px solid var(--tinta); border-radius: 16px; overflow: hidden; background: #000; }
+.vidro img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; }
+.vidro::after { content: ''; position: absolute; inset: 0; background: linear-gradient(118deg, #ffffff2e 0 24%, #fff0 24.3%); }
+.painel { margin: 12px -32px 0; padding: 12px 22px 13px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: linear-gradient(#ffffff3d, #fff0 40%), var(--c); border: 5px solid var(--tinta); border-radius: 10px 10px 16px 16px; }
+.alavanca { position: relative; width: 34px; height: 34px; flex: none; border-radius: 50%; background: var(--tinta); }
+.alavanca::before { content: ''; position: absolute; left: 14px; bottom: 15px; width: 6px; height: 26px; background: #c9d2dc; border-radius: 3px; transform: rotate(10deg); transform-origin: bottom; }
+.alavanca::after { content: ''; position: absolute; left: 11px; top: -21px; width: 21px; height: 21px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #ff4b3a 38%, #a31210); }
+.jogar { font-size: 21px; padding: 14px 24px 12px; border-radius: 999px; background: var(--luz); color: var(--tinta); box-shadow: 0 6px 0 var(--tinta), inset 0 3px 0 #fff9; }
+a:hover .jogar { filter: brightness(1.1); } a:active .jogar { transform: translateY(5px); box-shadow: 0 1px 0 var(--tinta), inset 0 3px 0 #fff9; }
+.base { margin: 0 12px; padding: 16px 16px 20px; min-height: 124px; text-align: center; background: linear-gradient(90deg, #0008, #0002 9% 91%, #0008), var(--l); border: 5px solid var(--tinta); border-top: 0; }
+.base small { display: block; margin-top: 7px; font-size: 15px; font-weight: 700; color: var(--luz); }
+
+/* ---- carpete ---- */
+footer { margin-top: -46px; padding: 84px 16px 30px; text-align: center; background: url(capas/carpete.svg) center top / 240px, #2b0b3c; }
+footer p { display: table; margin: 0 auto; padding: 9px 16px; background: #05052bd9; border-radius: 9px; }
+footer a { color: var(--luz); font-weight: 700; display: inline-block; padding: 6px 0; }
+main { position: relative; z-index: 1; background-size: 100% calc(100% - 46px); background-repeat: no-repeat; }
+main { background-color: transparent; }
+@media (prefers-reduced-motion: no-preference) { h1 { animation: pisca 7s infinite; } @keyframes pisca { 0%, 91%, 94%, 100% { opacity: 1; } 92.5% { opacity: .72; } } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Fliperama Jatobá</h1>
+  <p>Escolha uma máquina e jogue. Não precisa de ficha.</p>
+</header>
+<main>
+  <!-- Para pôr um jogo novo: copie uma máquina inteira (do <li> ao </li>), troque o endereço, a capa, os textos e as cores.
+       --c é a cor do letreiro e do painel, --l é a cor da lateral. -->
+  <ul id="salao">
+    <li class="maq" style="--c:#2f9e44;--l:#5a3413"><a href="https://fuga-da-onca.netlify.app/">
+      <div class="topo"><h2>Jungle Rush</h2></div>
+      <div class="corpo"><div class="vidro"><img src="capas/jungle-rush.jpg" width="640" height="800" alt="Três exploradores prontos para correr na selva"></div><div class="painel"><i class="alavanca"></i><span class="jogar">Jogar</span></div></div>
+      <div class="base">Corra pela selva, desvie de tudo e junte gemas.<small>Tem ranking</small></div>
+    </a></li>
+    <li class="maq" style="--c:#e2492b;--l:#3b2a63"><a href="steel-rumble/">
+      <div class="topo"><h2>Steel Rumble</h2></div>
+      <div class="corpo"><div class="vidro"><img src="capas/steel-rumble.jpg" width="640" height="800" alt="Dois robôs trocando socos numa arena ao pôr do sol"></div><div class="painel"><i class="alavanca"></i><span class="jogar">Jogar</span></div></div>
+      <div class="base">Escolha seu robô, vença o torneio e enfrente o Titã.<small>Um jogador</small></div>
+    </a></li>
+    <li class="maq" style="--c:#ee8a1d;--l:#0b4a45"><a href="vespeiro/">
+      <div class="topo"><h2>Vespeiro</h2></div>
+      <div class="corpo"><div class="vidro"><img src="capas/vespeiro.jpg" width="640" height="800" alt="Uma nave atirando numa vespa-rainha gigante no espaço"></div><div class="painel"><i class="alavanca"></i><span class="jogar">Jogar</span></div></div>
+      <div class="base">Pilote a nave e derrube a rainha da colmeia.<small>Um jogador</small></div>
+    </a></li>
+  </ul>
+</main>
+<footer>
+  <p>Jogos feitos em família.<br>Um oferecimento <a href="https://www.lojasjatoba.com.br/">Lojas Jatobá</a></p>
+</footer>
+</body>
+</html>

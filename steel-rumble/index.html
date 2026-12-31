@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Steel Rumble</title>
+<meta name="claude:search" content="Jogo de luta entre robôs em português, para celular e computador. A pessoa escolhe um de quatro robôs e enfrenta um torneio contra o computador, com soco, chute, defesa, pulo e golpe especial. Arenas ilustradas em ferro-velho, marcenaria, fundição e estádio. Estilo fighting game de fliperama em 2D.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2b2140">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div id="jogo" data-tela="inicio">
+  <div id="palco">
+    <canvas id="tela"></canvas>
+
+    <div id="placar">
+      <div class="lado" id="ladoA"><b class="nome"></b><div class="vida"><i class="fantasma"></i><i class="cheia"></i></div><div class="linha"><div class="energia"><i></i></div><span class="pontos"><u></u><u></u></span></div></div>
+      <div id="relogio">60</div>
+      <div class="lado" id="ladoB"><b class="nome"></b><div class="vida"><i class="fantasma"></i><i class="cheia"></i></div><div class="linha"><div class="energia"><i></i></div><span class="pontos"><u></u><u></u></span></div></div>
+    </div>
+    <button id="btPausa" aria-label="Pausar"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/></svg></button>
+    <div id="mensagem" aria-live="polite"></div>
+    <div id="avisoA" class="aviso"></div><div id="avisoB" class="aviso"></div>
+  </div>
+
+  <div id="controles">
+    <div id="direcional">
+      <button data-c="pulo" aria-label="Pular"><svg viewBox="0 0 24 24"><path d="M12 5l9 13H3z"/></svg></button>
+      <button data-c="esq" aria-label="Esquerda"><svg viewBox="0 0 24 24"><path d="M5 12L18 3v18z"/></svg></button>
+      <button data-c="dir" aria-label="Direita"><svg viewBox="0 0 24 24"><path d="M19 12L6 3v18z"/></svg></button>
+    </div>
+    <div id="golpes">
+      <button data-c="especial">Especial</button>
+      <button data-c="defesa">Defesa</button>
+      <button data-c="chute">Chute</button>
+      <button data-c="soco">Soco</button>
+    </div>
+  </div>
+
+  <section class="menu" id="m-inicio">
+    <h1>Steel Rumble</h1>
+    <div class="rodape">
+      <button class="principal" id="btJogar">Jogar</button>
+      <button class="texto" id="btSom">Som: ligado</button>
+    </div>
+  </section>
+
+  <section class="menu" id="m-escolha">
+    <h2>Escolha seu robô</h2>
+    <div id="cartas"></div>
+    <div class="rodape">
+      <div id="niveis" role="group" aria-label="Dificuldade"><button data-n="0">Fácil</button><button data-n="1">Normal</button><button data-n="2">Difícil</button></div>
+      <button class="principal" id="btLutar">Lutar</button>
+    </div>
+  </section>
+
+  <section class="menu" id="m-confronto">
+    <p id="cfNumero"></p>
+    <div id="cfDupla"><div><canvas></canvas><b></b></div><span>×</span><div><canvas></canvas><b></b></div></div>
+    <p id="cfFrase"></p>
+    <div class="rodape"><button class="principal" id="btComecar">Começar</button></div>
+  </section>
+
+  <section class="menu" id="m-pausa">
+    <h2>Pausa</h2>
+    <dl id="ajuda"></dl>
+    <div class="rodape"><button class="principal" id="btVoltar">Continuar</button><button class="texto" id="btSom2">Som: ligado</button><button class="texto" id="btSair">Sair da luta</button></div>
+  </section>
+
+  <section class="menu" id="m-fim">
+    <h2 id="fimTitulo"></h2><p id="fimTexto"></p>
+    <div class="rodape"><button class="principal" id="btFim"></button><button class="texto" id="btTrocar">Trocar de robô</button></div>
+  </section>
+</div>
+<script src="js/robos.js"></script>
+<script src="js/metal.js"></script>
+<script src="js/desenho.js"></script>
+<script src="js/arenas.js"></script>
+<script src="js/som.js"></script>
+<script src="js/luta.js"></script>
+<script src="js/jogo.js"></script>
+</body>
+</html>
