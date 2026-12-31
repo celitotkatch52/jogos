@@ -1,0 +1,24 @@
+name: Diagnostico
+on:
+  push:
+    branches: [diagnostico]
+permissions: {}
+jobs:
+  luta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - run: |
+          npm i --silent playwright >/dev/null 2>&1; cat > /tmp/t.cjs <<'FIM'
+          const {chromium}=require(process.cwd()+'/node_modules/playwright');const S='https://jogos.lojasjatoba.com.br/steel-rumble/';
+          (async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']});
+          const P=[];for(let i=0;i<2;i++){const c=await b.newContext({viewport:{width:390,height:780},hasTouch:true,isMobile:true});await c.addInitScript(()=>{const f=window.fetch;window.fetch=(u,o)=>f(u,o&&o.body?{...o,body:o.body.replace(/a=candidate[^\\]*\\r\\n/g,'')}:o)});const g=await c.newPage();g.on('pageerror',e=>console.log('ERRO',i,e.message));g.on('console',m=>m.type()==='error'&&console.log('console',i,m.text().slice(0,200)));P.push(g)}
+          const [A,B]=P,ate=(g,t)=>g.waitForSelector(`#jogo[data-tela=${t}]`,{state:'attached',timeout:60000});
+          await A.goto(S);await A.click('#btAmigo');await A.click('#btCriar');await A.waitForSelector('#m-sala.esperando');const cod=await A.innerText('#salaCodigo');await B.goto(S+'?sala='+cod);const t0=Date.now();
+          await ate(A,'escolha');await ate(B,'escolha');console.log('LIGOU em',(Date.now()-t0)/1000,'s; repetidor:',await A.evaluate('Rede._teste.rele'));await A.waitForTimeout(4000);
+          console.log('ida e volta',await A.evaluate('Rede._teste.idas.map(Math.round).join()'));await A.click('#btLutar');await B.click('#btLutar');await ate(A,'luta');await ate(B,'luta');
+          const n0=await A.evaluate('Rede._teste.n'),t1=Date.now();const K=['KeyJ','KeyK','ArrowLeft','ArrowRight','KeyL','ArrowUp'];while(Date.now()-t1<25000)for(const g of P){const k=K[Math.random()*6|0];await g.keyboard.down(k);await g.waitForTimeout(70);await g.keyboard.up(k)}
+          const e='(()=>{const l=__jogo.luta;return [Rede._teste.n,l.a.vida.toFixed(1),l.b.vida.toFixed(1)].join(" ")})()';console.log('quadros/s',((await A.evaluate('Rede._teste.n')-n0)/(Date.now()-t1)*1000).toFixed(0),'|',await A.evaluate(e),'|',await B.evaluate(e),'|',await A.evaluate("document.querySelector('#jogo').dataset.tela"));
+          await A.evaluate("document.querySelector('#btPausa').click()");await A.click('#btSair');await B.waitForTimeout(1500);console.log('saiu:',await B.innerText('#salaTexto'));await b.close()})().catch(e=>{console.log('FALHOU',e.message.slice(0,300));process.exit(1)})
+          FIM
+          node /tmp/t.cjs
