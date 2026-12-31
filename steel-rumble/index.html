@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Steel Rumble</title>
-<meta name="claude:search" content="Jogo de luta entre robôs em português, para celular e computador. A pessoa escolhe um de quatro robôs e enfrenta um torneio contra o computador, com soco, chute, defesa, pulo e golpe especial. Arenas ilustradas em ferro-velho, marcenaria, fundição e estádio. Estilo fighting game de fliperama em 2D.">
+<meta name="claude:search" content="Jogo de luta entre robôs em português, para celular e computador. A pessoa escolhe um de quatro robôs e enfrenta um torneio contra o computador ou um amigo em outro celular, com soco, chute, defesa, pulo e golpe especial. Arenas ilustradas em ferro-velho, marcenaria, fundição e estádio. Estilo fighting game de fliperama em 2D.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#2b2140">
 <link rel="stylesheet" href="estilo.css">
@@ -20,6 +20,7 @@
     </div>
     <button id="btPausa" aria-label="Pausar"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/></svg></button>
     <div id="mensagem" aria-live="polite"></div>
+    <div id="espera" aria-live="polite"></div>
     <div id="avisoA" class="aviso"></div><div id="avisoB" class="aviso"></div>
   </div>
 
@@ -40,17 +41,34 @@
   <section class="menu" id="m-inicio">
     <h1>Steel Rumble</h1>
     <div class="rodape">
-      <button class="principal" id="btJogar">Jogar</button>
+      <button class="principal" id="btJogar">Contra a máquina</button>
+      <button class="principal outro" id="btAmigo">Contra um amigo</button>
       <button class="texto" id="btSom">Som: ligado</button>
     </div>
   </section>
 
+  <section class="menu" id="m-sala">
+    <h2>Contra um amigo</h2>
+    <p id="salaTexto" aria-live="polite"></p>
+    <div id="salaEntrada">
+      <button class="principal" id="btCriar">Criar sala</button>
+      <form id="formEntrar">
+        <label for="codigo">Recebeu um código? Digite aqui:</label>
+        <div><input id="codigo" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="principal outro">Entrar</button></div>
+      </form>
+    </div>
+    <div id="salaEspera"><output id="salaCodigo"></output><button class="principal" id="btMandar">Mandar pro amigo</button></div>
+    <div class="rodape"><button class="texto" id="btSairSala">Voltar</button></div>
+  </section>
+
   <section class="menu" id="m-escolha">
     <h2>Escolha seu robô</h2>
+    <p id="escolhaTexto" aria-live="polite"></p>
     <div id="cartas"></div>
     <div class="rodape">
       <div id="niveis" role="group" aria-label="Dificuldade"><button data-n="0">Fácil</button><button data-n="1">Normal</button><button data-n="2">Difícil</button></div>
       <button class="principal" id="btLutar">Lutar</button>
+      <button class="texto" id="btInicio">Voltar</button>
     </div>
   </section>
 
@@ -78,6 +96,7 @@
 <script src="js/arenas.js"></script>
 <script src="js/som.js"></script>
 <script src="js/luta.js"></script>
+<script src="js/rede.js"></script>
 <script src="js/jogo.js"></script>
 </body>
 </html>

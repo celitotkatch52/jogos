@@ -35,7 +35,7 @@ for ($i = 0; $i < $z->numFiles; $i++) {
   if ($rel === '' || substr($rel, -1) === '/') continue;
   if (in_array(explode('/', $rel)[0], IGNORA, true)) continue;
   if (preg_match('#(^|/)\.\.(/|$)|^/|\\\\#', $rel)) fim(502, 'Nome de arquivo estranho no pacote. Nada mudou.');
-  if (!in_array($rel, ['.htaccess', 'atualizar.php'], true) && !in_array(strtolower(pathinfo($rel, PATHINFO_EXTENSION)), TIPOS, true)) continue;
+  if (!in_array($rel, ['.htaccess', 'atualizar.php', 'steel-rumble/sala.php'], true) && !in_array(strtolower(pathinfo($rel, PATHINFO_EXTENSION)), TIPOS, true)) continue;
   $dado = $z->getFromIndex($i); if ($dado === false || ($total += strlen($dado)) > LIMITE) fim(502, 'O pacote veio com defeito. Nada mudou.');
   $novos[$rel] = $dado;
 }

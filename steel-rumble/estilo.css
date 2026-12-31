@@ -57,7 +57,7 @@ p { margin: 0; }
 #controles [data-c=soco] { background: var(--fogo); } #controles [data-c=chute] { background: #c26a12; }
 #controles [data-c=especial] { background: #39414d; color: #aab4c0; }
 #controles.pronto [data-c=especial] { background: #5fe0ff; color: var(--tinta); }
-#jogo:not([data-tela=luta]) :is(#controles, #placar, #btPausa, .aviso, #mensagem) { display: none; }
+#jogo:not([data-tela=luta]) :is(#controles, #placar, #btPausa, .aviso, #mensagem, #espera) { display: none; }
 @media (orientation: landscape) {
   #controles { position: absolute; inset: auto 0 0; background: none; border: 0; align-items: flex-end; pointer-events: none; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
   #controles button { pointer-events: auto; opacity: .78; }
@@ -68,8 +68,8 @@ p { margin: 0; }
 /* ---- menus ---- */
 .menu { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; gap: 14px; text-align: center; overflow-y: auto; touch-action: pan-y;
   padding: calc(22px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(22px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left)); }
-#jogo[data-tela=inicio] #m-inicio, #jogo[data-tela=escolha] #m-escolha, #jogo[data-tela=confronto] #m-confronto, #jogo[data-tela=pausa] #m-pausa, #jogo[data-tela=fim] #m-fim { display: flex; }
-#m-escolha, #m-confronto { background: var(--painel); }
+#jogo[data-tela=inicio] #m-inicio, #jogo[data-tela=sala] #m-sala, #jogo[data-tela=escolha] #m-escolha, #jogo[data-tela=confronto] #m-confronto, #jogo[data-tela=pausa] #m-pausa, #jogo[data-tela=fim] #m-fim { display: flex; }
+#m-sala, #m-escolha, #m-confronto { background: var(--painel); }
 #m-pausa { background: #2b2140ee; justify-content: center; }
 #m-fim { background: linear-gradient(#2b214000, #2b2140f5 60%); justify-content: flex-end; }
 h1 { font-size: clamp(46px, 15vmin, 104px); color: var(--sinal); -webkit-text-stroke: 14px var(--tinta); paint-order: stroke fill; max-width: 7em; margin-top: 2vh; }
@@ -80,6 +80,27 @@ h2 { font-size: clamp(26px, 7vmin, 44px); }
 .principal:active { transform: translateY(5px); box-shadow: 0 2px 0 var(--tinta); }
 .texto { min-height: 44px; padding: 0 18px; font-weight: 700; }
 #m-inicio .texto { text-shadow: 0 1px 4px #000; }
+
+.principal.outro { background: #7a4fd0; }
+#m-inicio .rodape { gap: 16px; }
+#m-inicio .principal { font-size: 19px; padding: 18px 16px; width: min(100%, 310px); }
+
+/* ---- sala para jogar com um amigo ---- */
+#salaTexto { font-size: 19px; max-width: 26em; min-height: 1.4em; }
+#salaEntrada, #salaEspera { flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 34px; }
+#m-sala:not(.esperando) #salaEspera, #m-sala.esperando #salaEntrada { display: none; }
+#formEntrar label { display: block; margin-bottom: 8px; } #formEntrar div { display: flex; gap: 10px; justify-content: center; }
+#codigo { width: 150px; border: 4px solid var(--tinta); border-radius: 12px; background: var(--creme); color: var(--tinta); font: 400 28px/1 Bungee, Impact, sans-serif; text-align: center; text-transform: uppercase; user-select: text; -webkit-user-select: text; }
+#codigo:focus { outline: 3px solid #fff; outline-offset: 2px; }
+#formEntrar .principal { min-width: 0; padding: 18px 22px; font-size: 20px; }
+#salaCodigo { font: 400 clamp(56px, 19vmin, 110px)/1 Bungee, Impact, sans-serif; color: var(--sinal); letter-spacing: .08em; margin-right: -.08em; }
+#m-sala.caiu #salaEspera { visibility: hidden; }
+#btMandar { font-size: 20px; padding: 18px 24px; }
+#espera { position: absolute; inset: 32% 0 auto; text-align: center; pointer-events: none; }
+#espera span { background: #15171ce0; border-radius: 8px; padding: 9px 18px; font-size: 19px; font-weight: 700; }
+#escolhaTexto:empty { display: none; }
+.online #niveis { display: none; } .pronto-eu #cartas { pointer-events: none; opacity: .65; }
+.principal:disabled { filter: saturate(.35) brightness(.85); cursor: default; }
 
 #cartas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; max-width: 1080px; }
 .carta { position: relative; display: grid; grid-template-rows: auto auto 1fr; padding: 0 0 10px; text-align: left; border-radius: 12px; background: #3b2e57; border: 4px solid var(--tinta); overflow: hidden; }
@@ -107,8 +128,8 @@ h2 { font-size: clamp(26px, 7vmin, 44px); }
 
 /* espaço para o selo do Netlify: folga grande, para o dedo não esbarrar nele no meio da luta */
 .com-selo #controles { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
-.com-selo #m-inicio, .com-selo #m-confronto, .com-selo #m-fim { padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
+.com-selo #m-inicio, .com-selo #m-sala, .com-selo #m-confronto, .com-selo #m-fim { padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
 @media (max-width: 699px) { .com-selo #m-escolha .rodape { padding-bottom: calc(66px + env(safe-area-inset-bottom)); } }
 @media (orientation: landscape) { .com-selo #controles { padding-bottom: calc(14px + env(safe-area-inset-bottom)); } .com-selo #golpes { margin-bottom: 92px; }
-  .com-selo #m-inicio, .com-selo #m-confronto, .com-selo #m-fim { padding-bottom: 12px; } }
+  .com-selo #m-inicio, .com-selo #m-sala, .com-selo #m-confronto, .com-selo #m-fim { padding-bottom: 12px; } }
 @media (orientation: landscape) and (max-height: 480px) { .com-selo #m-escolha .rodape { justify-content: flex-start; } }
