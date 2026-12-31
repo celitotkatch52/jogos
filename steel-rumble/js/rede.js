@@ -11,7 +11,7 @@ const Rede = (() => {
   const PORTEIRO = 'sala.php', AJUDA = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
   // Quando a rede não deixa ligar direto, a luta passa por este repetidor (pasta repetidor/). Vazio = só ligação direta.
   const REPETIDOR = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'ws://localhost:8787/' : 'wss://jatoba-rh-repetidor.yov9xd.easypanel.host/';
-  const PRAZO = REPETIDOR ? 7000 : 10000, MAX_TENTATIVAS = REPETIDOR ? 4 : 3;
+  const PRAZO = REPETIDOR ? 4500 : 10000, MAX_TENTATIVAS = REPETIDOR ? 4 : 3;
   const BOTOES = ['esq', 'dir', 'pulo', 'defesa', 'soco', 'chute', 'especial'];
   const paraNumero = c => BOTOES.reduce((n, b, i) => n | (c[b] ? 1 << i : 0), 0);
   const paraComando = n => Object.fromEntries(BOTOES.map((b, i) => [b, n >> i & 1]));
@@ -50,7 +50,7 @@ const Rede = (() => {
     p.onconnectionstatechange = () => { if (p === pc && p.connectionState === 'failed') perdeu(); }; return p;
   }
   // espera o celular descobrir seus endereços, para mandar tudo num recado só
-  const pronta = p => new Promise(ok => { if (p.iceGatheringState === 'complete') return ok(); const t = setTimeout(ok, 2500); p.addEventListener('icegatheringstatechange', () => { if (p.iceGatheringState === 'complete') { clearTimeout(t); ok(); } }); });
+  const pronta = p => new Promise(ok => { if (p.iceGatheringState === 'complete') return ok(); const t = setTimeout(ok, 1500); p.addEventListener('icegatheringstatechange', () => { if (p.iceGatheringState === 'complete') { clearTimeout(t); ok(); } }); });
   async function chama(eu) { // quem criou a sala chama
     if (++tentativas > MAX_TENTATIVAS) { pede({ acao: 'sair', codigo: sala.codigo, chave: sala.chave }).catch(() => { }); fecha(); return ouvinte({ t: 'bloqueado' }); }
     if (tentativas === 1) ouvinte({ t: 'ligando' });
