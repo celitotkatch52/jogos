@@ -11,10 +11,11 @@ Ramos:
 | --- | --- | --- |
 | `index.html` | A vitrine | aqui mesmo |
 | `steel-rumble/` | Cópia aprovada do Steel Rumble | `celitotkatch52/steel-rumble` |
+| `jungle-rush/` | Cópia aprovada do Jungle Rush | `Tkatch-01/fuga-da-onca`, ramo `jungle-rush/fliperama` |
 | `vespeiro/` | Cópia aprovada do Vespeiro | `celitotkatch52/vespeiro` |
 | `capas/` | Imagens das máquinas e do convite do WhatsApp | aqui mesmo |
 
-O Jungle Rush ainda abre no endereço dele, no Netlify.
+No Jungle Rush, a pasta é o `dist/` do jogo montado mais o `fliperama/ranking.php`. Os recordes ficam só no site, em `jungle-rush/dados/`.
 
 **Não mude os jogos aqui.** Mude no repositório de cada um; depois de aprovado, a versão nova é copiada para cá.
 
