@@ -174,7 +174,7 @@
   // ---------- escolha de robô ----------
   function retrato(cv, def, lado, pose) {
     const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); cv.width = r.width * d; cv.height = r.height * d;
-    const c = cv.getContext('2d'), z = Math.min(r.height / 262, r.width / 175) * d; c.translate(cv.width / 2 - lado * 6 * z, cv.height - 12 * z); c.scale(z, z);
+    const c = cv.getContext('2d'), z = Math.min(r.height / Math.max(262, 250 * def.escala + 16), r.width / 175) * d; c.translate(cv.width / 2 - lado * 6 * z, cv.height - 12 * z); c.scale(z, z);
     c.globalAlpha = .3; c.beginPath(); c.ellipse(0, 0, 70, 9, 0, 0, TAU); c.fill(); c.globalAlpha = 1;
     desenhaRobo(c, { def, pose: copiaPose(POSES[pose]), lado, giro: 0, tempo: 20, energia: 100, estado: 'livre' });
   }
@@ -185,7 +185,7 @@
     $('#btInicio').textContent = online ? 'Sair da sala' : 'Voltar'; $('#escolhaTexto').textContent = online ? (online.dele ? 'Seu amigo já escolheu!' : 'Seu amigo está na sala.') : '';
     vai('escolha');
     const barra = (n, v, a, b) => `<dt>${n}</dt><dd><i style="width:${Math.round(limite((v - a) / (b - a), .12, 1) * 100)}%"></i></dd>`;
-    $('#cartas').innerHTML = ROBOS.map(r => { const preso = r.chefe && !salvo.tita; return `<button class="carta${preso ? ' presa' : ''}" id="carta-${r.id}" data-r="${r.id}" ${preso ? 'disabled' : ''} aria-pressed="${r.id === salvo.robo}" style="--c:${tom(r.cor, -.55)}"><canvas></canvas><b>${preso ? '???' : r.nome}</b>${preso ? '<dl><small>Vença o torneio para liberar</small></dl>' : `<dl>${barra('Força', r.forca, .7, 1.3)}${barra('Rapidez', r.velocidade, 2.6, 5.6)}${barra('Defesa', r.defesa, .7, 1.3)}<small>${r.nomeEspecial}</small></dl>`}</button>`; }).join('');
+    $('#cartas').innerHTML = ROBOS.map(r => { const preso = r.chefe && !salvo.tita; return `<button class="carta${preso ? ' presa' : ''}" id="carta-${r.id}" data-r="${r.id}" ${preso ? 'disabled' : ''} aria-pressed="${r.id === salvo.robo}" style="--c:${tom(r.cor, -.55)}"><canvas></canvas><b>${preso ? '???' : r.nome}</b>${preso ? '<dl><small>Vença o torneio para liberar</small></dl>' : `<dl>${barra('Força', r.forca, .7, 1.3)}${barra('Rapidez', r.velocidade, 2.6, 6.4)}${barra('Defesa', r.defesa, .7, 1.3)}<small>${r.nomeEspecial}</small></dl>`}</button>`; }).join('');
     for (const b of document.querySelectorAll('.carta')) { retrato(b.querySelector('canvas'), robo(b.dataset.r), 1, 'parado'); b.onclick = () => { salvo.robo = b.dataset.r; guarda(); Som.liga(); Som.tocar('toque'); marca(); }; }
     marca();
   }

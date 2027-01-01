@@ -16,11 +16,11 @@ class Lutador {
     Object.assign(this, {
       x, y: 0, vx: 0, vy: 0, lado, vida: 100, vidaFantasma: 100, energia: this.energia ? Math.min(this.energia, 50) : 0, guarda: 100,
       estado: 'livre', t: 0, golpe: null, acertou: false, combo: 0, comboT: 0, recebidos: 0, giro: 0, passo: 0,
-      defendendo: false, branco: 0, fila: null, filaT: 0, invencivel: 0, semCabeca: false, semBraco: false, noAr: false, rastro: [],
+      defendendo: false, branco: 0, fila: null, filaT: 0, invencivel: 0, semCabeca: false, semBraco: false, noAr: false, rastro: [], sombras: null,
       pose: copiaPose(POSES.parado),
     });
   }
-  muda(estado, extra) { this.estado = estado; this.t = 0; Object.assign(this, extra); }
+  muda(estado, extra) { this.estado = estado; this.t = 0; this.sombras = null; Object.assign(this, extra); }
   get livre() { return this.estado === 'livre'; }
 
   atualiza(cmd, outro, luta) {
@@ -136,6 +136,26 @@ class Lutador {
       }
       if (t === 46 && this.alcanca(outro, 125)) luta.acerta(this, outro, { dano: 17, empurra: 9, tonto: 30, levanta: 13, especial: true });
       if (t > 66) this.muda('livre');
+    } else if (tipo === 'arrancada') { // dispara, derruba e passa direto
+      if (t === 8) somEm(luta, 'motor', this);
+      if (t > 12 && t < 36) {
+        this.vx = L * 20; faiscas(this.x - L * 20, this.y - 4, 3, t % 2 ? this.def.cor : this.def.olho, .8); if (t % 4 === 0) poeira(this.x - L * 30, 2);
+        this.sombras = [...(this.sombras || []), { x: this.x, pose: copiaPose(this.pose) }].slice(-5);
+        if (!this.acertou && this.alcanca(outro, 70)) { this.acertou = true; if (outro.defendendo) this.t = 36; luta.acerta(this, outro, { dano: 19, empurra: 4, tonto: 30, levanta: 12, especial: true }); }
+      } else { this.vx *= .78; if (this.sombras) this.sombras.shift(); }
+      if (t > 54) { this.muda('livre'); }
+    } else if (tipo === 'tambor') { // três batidas no peito e uma pancada, para os dois lados
+      const i = [16, 26, 36, 52].indexOf(t);
+      if (i >= 0) {
+        const fim = i === 3; somEm(luta, 'tambor', this, fim ? 1 : .8); luta.tremor = Math.max(luta.tremor, fim ? 16 : 6); if (fim) poeira(this.x, 14);
+        novaP('anel', this.x, -100 * this.def.escala, 0, 0, 20, { tam: fim ? 290 : 230, cor: this.def.olho });
+        if (Math.abs(outro.x - this.x) < 185 && outro.y > -130) luta.acerta(this, outro, fim ? { dano: 10, empurra: 12, tonto: 30, levanta: 13, especial: true } : { dano: 4, empurra: 1, tonto: 24, especial: true });
+      }
+      if (t > 78) this.muda('livre');
+    } else if (tipo === 'rugido') { // onda de som: dói pouco, mas deixa zonzo
+      if (t === 16) { somEm(luta, 'rugido', this); luta.tremor = Math.max(luta.tremor, 10); }
+      if (t === 20) luta.projeteis.push({ tipo, dono: this, x: this.x + L * 80, y: -125 * this.def.escala, vx: L * 10, vida: 55, golpe: { dano: 17, empurra: 5, tonto: 52, especial: true } });
+      if (t > 48) this.muda('livre');
     } else {
       if (t === 12) { this.vy = -15; this.y = -1; this.vx = L * 3.5; somEm(luta, 'motor', this); }
       if (t > 14 && this.y >= 0 && !this.acertou) {
@@ -159,6 +179,9 @@ class Lutador {
       if (t < 14) alvo = POSES.carrega;
       else if (e === 'investida') alvo = t < 46 ? POSES.investida : POSES.parado;
       else if (e === 'terremoto') alvo = this.y < 0 && this.vy < 2 ? POSES.vitoria : POSES.esmaga;
+      else if (e === 'arrancada') alvo = t < 36 ? POSES[t % 12 < 6 ? 'galope1' : 'galope2'] : POSES.esmaga;
+      else if (e === 'tambor') alvo = t < 42 ? POSES[t % 20 < 10 ? 'peito1' : 'peito2'] : t < 50 ? POSES.vitoria : t < 66 ? POSES.esmaga : POSES.parado;
+      else if (e === 'rugido') alvo = POSES.ruge;
       else if (e === 'ima' && t > 42) alvo = POSES.soco3b;
       else alvo = POSES.lanca;
       v = .45;
@@ -261,6 +284,7 @@ class Luta {
     for (const p of this.projeteis) brilha(c, p.x, 5, 130, p.tipo === 'onda' ? '#ff9a30' : p.dono.def.olho, .6, .2);
     const ordem = b.estado === 'ataque' || b.estado === 'especial' ? [a, b] : [b, a];
     for (const r of ordem) {
+      if (r.sombras) r.sombras.forEach((s, i) => { c.save(); c.globalAlpha = .1 + i * .08; c.translate(s.x, r.y); desenhaRobo(c, { ...r, pose: s.pose }); c.restore(); });
       const e = r.def.escala; c.save(); c.translate(r.x + (r.branco ? sorte(-4, 4) : 0), r.y);
       if (r.estado === 'especial') { brilha(c, 0, -95 * e, 190 + Math.sin(this.tempo * .5) * 18, r.def.olho, .75); if (r.t % 3 === 0 && r.t < 40) novaP('faisca', r.x + sorte(-70, 70), sorte(-20, 0), 0, sorte(-9, -4), 22, { cor: r.def.olho }); }
       if (r.invencivel && r.tempo % 6 < 3) c.globalAlpha = .55;
@@ -276,6 +300,9 @@ class Luta {
       else if (p.tipo === 'raio') {
         const cor = p.dono.def.cor; brilha(c, 0, 0, 125, cor, .9); brilha(c, 0, 0, 62, p.dono.def.olho, 1); c.globalCompositeOperation = 'lighter'; c.lineJoin = 'round';
         for (let k = 0; k < 3; k++) for (const [cr, lw] of [[cor, 8], ['#ffffff', 2.6]]) { c.strokeStyle = cr; c.lineWidth = lw; c.beginPath(); for (let i = -5; i <= 5; i++) c.lineTo(i * 13, (acaso(i + this.tempo * 1.7 + k * 40) - .5) * (58 - Math.abs(i) * 9)); c.stroke(); }
+      } else if (p.tipo === 'rugido') {
+        const s = Math.sign(p.vx); brilha(c, 0, 0, 120, p.dono.def.olho, .7); c.scale(s, 1); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+        for (let i = 0; i < 4; i++) { const q = 34 + i * 15 + this.tempo * 2 % 15; c.globalAlpha = .35 + i * .18; for (const [cr, lw] of [[p.dono.def.olho, 9], ['#ffffff', 2.5]]) { c.strokeStyle = cr; c.lineWidth = lw; c.beginPath(); c.ellipse(-50, 0, q, q * .95, 0, -.95, .95); c.stroke(); } }
       } else { // onda de choque: chapas do piso levantando
         const s = Math.sign(p.vx); brilha(c, 0, -18, 95, '#ff8a28', .9); c.scale(s, 1); this.lasca ||= assa(-22, -64, 44, 76, [{ p: poli(2, -15, 8, -9, -44, 3, -58, 14, 8), cor: '#7a6a60', raio: 5, metal: .5, gasto: 1 }], 1.4);
         for (const [x, g, e] of [[-34, -.5, .6], [-10, -.1, .85], [16, .35, 1]]) { c.save(); c.translate(x, 2); c.rotate(g); c.scale(e, e); carimba(c, this.lasca); c.restore(); }
@@ -311,7 +338,7 @@ class Cerebro {
     this.espera = Math.round(sorte(8, 20) + (1 - n) * sorte(14, 44));
     this.andar = Math.random() < .55 + n * .4;
     const s = Math.random();
-    if (eu.energia >= REGRAS.custoEspecial && s < .12 + n * .38 && (eu.def.especial !== 'ima' || d > 110)) return { ...cmd, especial: 1 };
+    if (eu.energia >= REGRAS.custoEspecial && s < .12 + n * .38 && (eu.def.especial !== 'ima' || d > 110) && (eu.def.especial !== 'tambor' || d < 165)) return { ...cmd, especial: 1 };
     if (['caindo', 'levantando'].includes(outro.estado)) { this.plano = { ...cmd, [s < .5 ? tras : frente]: 1 }; this.duracao = 14; return cmd; }
     if (d < 135) {
       if (outro.defendendo && s < .35) { this.plano = { ...cmd, [tras]: 1 }; this.duracao = 16; }

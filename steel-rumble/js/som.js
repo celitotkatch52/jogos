@@ -30,6 +30,8 @@ const Som = (() => {
     ima: [1.2, g => { for (const d of [0, 1.5, -1.5]) tomPuro(g, 0, 'sawtooth', 48 + d, 210 + d * 4, .85, .15, .1); tomPuro(g, 0, 'sine', 60, 880, .85, .22, .2); sopro(g, 0, 'bandpass', 200, 2400, 5, .85, .6, .3); baque(g, .84, 45, .25, .8); }],
     motor: [1.1, g => { const w = sujo(g, 4), v = env(g, 0, .4, .95, .06); w.connect(v).connect(g.s); const o = g.a.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(38, 0); o.frequency.exponentialRampToValueAtTime(135, .7); o.connect(w); o.start(0); o.stop(1); const o2 = g.a.createOscillator(); o2.type = 'square'; o2.frequency.setValueAtTime(19, 0); o2.frequency.exponentialRampToValueAtTime(67, .7); o2.connect(w); o2.start(0); o2.stop(1); sopro(g, 0, 'lowpass', 400, 1800, 1, .8, .45, .1); }],
     terremoto: [2.2, g => { baque(g, 0, 28, 1, 1); sopro(g, 0, 'lowpass', 900, 70, .7, 1.7, 1); metal(g, 0, 96, 1.3, .24); for (let i = 0; i < 9; i++) sopro(g, .1 + Math.random(), 'bandpass', 500 + Math.random() * 1600, 300, 3, .06, .5); }],
+    tambor: [1, g => { baque(g, 0, 44, .4, 1); metal(g, 0, 128, .6, .26); sopro(g, 0, 'lowpass', 1400, 200, .8, .14, .8); }],
+    rugido: [1.5, g => { const w = sujo(g, 5), v = env(g, 0, .5, 1.2, .09); w.connect(v).connect(g.s); for (const [f, k] of [[95, 1], [142, .6], [71, .8]]) { const o = g.a.createOscillator(), n = g.a.createGain(), tr = g.a.createOscillator(), tg = g.a.createGain(); n.gain.value = k * .4; o.type = 'sawtooth'; o.frequency.setValueAtTime(f, 0); o.frequency.linearRampToValueAtTime(f * 1.7, .25); o.frequency.exponentialRampToValueAtTime(f * .6, 1.25); tr.frequency.value = 27; tg.gain.value = f * .12; tr.connect(tg).connect(o.frequency); tr.start(0); tr.stop(1.4); o.connect(n).connect(w); o.start(0); o.stop(1.4); } sopro(g, 0, 'bandpass', 500, 1100, 1.4, 1.1, .7, .08); metal(g, .05, 210, .9, .07); }],
     sino: [2.4, g => { for (const t of [0, .17]) { metal(g, t, 780, 1.9, .2, .8); sopro(g, t, 'highpass', 5000, 7000, 1, .02, .3); } }],
     toque: [.25, g => { metal(g, 0, 1250, .1, .12); tomPuro(g, 0, 'square', 420, 640, .06, .08); }],
     nocaute: [3, g => { baque(g, 0, 32, .9, 1); sopro(g, 0, 'lowpass', 9000, 120, .6, 1.3, 1); metal(g, 0, 118, 2, .32); metal(g, .06, 277, 1.4, .18); tomPuro(g, .1, 'sawtooth', 620, 28, 1.7, .16); for (let i = 0; i < 16; i++) metal(g, .25 + Math.random() * 1.6, 500 + Math.random() * 2200, .2, .05); }],
@@ -94,7 +96,7 @@ const Som = (() => {
   const feitas = {}; // músicas já gravadas
   const pegaMusica = n => (feitas[n] ||= gravaMusica(n));
 
-  const VOLUMES = { vento: .28, soco: .75, forte: 1, defesa: .6, pulo: .35, queda: .8, passo: .16, raio: .7, serra: .5, ima: .65, motor: .65, terremoto: 1, sino: .5, toque: .35, nocaute: 1, vitoria: .6, derrota: .55, grito: .5 };
+  const VOLUMES = { vento: .28, soco: .75, forte: 1, defesa: .6, pulo: .35, queda: .8, passo: .16, raio: .7, serra: .5, ima: .65, motor: .65, tambor: .9, rugido: .9, terremoto: 1, sino: .5, toque: .35, nocaute: 1, vitoria: .6, derrota: .55, grito: .5 };
 
   function liga() {
     if (!ac) {

@@ -5,10 +5,11 @@
 //  velocidade  quanto anda por quadro    (3 = lento, 6 = rápido)
 //  defesa      quanto aguenta            (1 = normal)
 //  escala      tamanho do robô           (1 = normal)
-//  especial    investida | raio | serra | ima | terremoto
-//  cabeca      cabine | antena | viseira | cupula | chifres
-//  corpo       caixa | cunha | barril | nucleo
-//  mao         punho | garra | serra | ima
+//  especial    investida | raio | serra | ima | terremoto | arrancada | tambor | rugido
+//  cabeca      cabine | antena | viseira | cupula | chifres | guepardo | gorila | leao
+//  corpo       caixa | cunha | barril | nucleo | felino | peitoral
+//  mao         punho | garra | serra | ima | pata
+//  Se quiser:  pintas (cor das manchas), rabo (guepardo | leao), bracos (1 = normal)
 // ============================================================
 const ROBOS = [
   {
@@ -38,6 +39,27 @@ const ROBOS = [
     forca: 1.0, velocidade: 4.1, defesa: 1.08, escala: 1.02,
     especial: 'ima', nomeEspecial: 'Puxão',
     cabeca: 'cupula', corpo: 'nucleo', mao: 'ima',
+  },
+  {
+    id: 'guepardo', nome: 'GUEPARDO', frase: 'Quando você viu, ele já passou.',
+    cor: '#1d5be0', cor2: '#e8dcc0', olho: '#ffc21f', pintas: '#0b1d4f', rabo: 'guepardo',
+    forca: 1.05, velocidade: 6.4, defesa: 1.0, escala: 0.97,
+    especial: 'arrancada', nomeEspecial: 'Arrancada',
+    cabeca: 'guepardo', corpo: 'felino', mao: 'pata',
+  },
+  {
+    id: 'gorila', nome: 'GORILA', frase: 'Bate no peito antes. Depois, em você.',
+    cor: '#454c5a', cor2: '#b4bcc7', olho: '#ff8a1f', bracos: 1.2,
+    forca: 1.1, velocidade: 3.5, defesa: 1.08, escala: 1.12,
+    especial: 'tambor', nomeEspecial: 'Batida no Peito',
+    cabeca: 'gorila', corpo: 'peitoral', mao: 'punho',
+  },
+  {
+    id: 'leao', nome: 'LEÃO', frase: 'Um rugido e a arena cala.',
+    cor: '#d9962b', cor2: '#8f3318', olho: '#5dffc0', rabo: 'leao',
+    forca: 1.14, velocidade: 4.7, defesa: 1.06, escala: 1.04,
+    especial: 'rugido', nomeEspecial: 'Rugido',
+    cabeca: 'leao', corpo: 'felino', mao: 'pata',
   },
   {
     // Chefão: só aparece para jogar depois que você vence o torneio
