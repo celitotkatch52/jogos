@@ -71,7 +71,7 @@ function assa(x, y, w, h, formas, esc = ESCALA_PECA) {
     for (let yy = 0, i = 3; yy < LH; yy++) for (let xx = 0; xx < LW; xx++, i += 4) if (tudo[i]) { if (xx < ax) ax = xx; if (xx > bx) bx = xx; if (yy < ay) ay = yy; by = yy; }
     if (bx < 0) return;
     const W = bx - ax + 1, H = by - ay + 1, im = rx.getImageData(ax, ay, W, H), px = im.data, num = parseInt(f.cor.slice(1), 16), R0 = num >> 16, G0 = (num >> 8) & 255, B0 = num & 255;
-    const metal = f.metal ?? .25, gasto = f.gasto ?? .55, R = (f.raio ?? 5) * esc, sem = (idx * 53 + (x * 7 | 0) + 512);
+    const metal = f.metal ?? .25, gasto = f.gasto ?? .55, R = (f.raio ?? 5) * esc, sem = (idx * 53 + (x * 7 | 0)) & 255; // & 255: nunca fica negativo
     const dist = distancias(px, W, H); let alt = new Float32Array(W * H);
     for (let i = 0; i < alt.length; i++) { const d = Math.max(0, dist[i] - .5); alt[i] = f.plano ? 0 : d >= R ? R : Math.sqrt(R * R - (R - d) * (R - d)); }
     if (!f.plano) for (let v = 0; v < 2; v++) { const b = new Float32Array(alt); for (let yy = 1; yy < H - 1; yy++) for (let i = yy * W + 1, e = i + W - 2; i < e; i++) b[i] = (alt[i] * 4 + (alt[i - 1] + alt[i + 1] + alt[i - W] + alt[i + W]) * 2 + alt[i - W - 1] + alt[i - W + 1] + alt[i + W - 1] + alt[i + W + 1]) / 16; alt = b; }

@@ -12,7 +12,7 @@ const Rede = (() => {
   // Quando a rede não deixa ligar direto, a luta passa por este repetidor (pasta repetidor/). Vazio = só ligação direta.
   const REPETIDOR = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'ws://localhost:8787/' : 'wss://jatoba-rh-repetidor.yov9xd.easypanel.host/';
   const PRAZO = REPETIDOR ? 4500 : 10000, MAX_TENTATIVAS = REPETIDOR ? 4 : 3;
-  const BOTOES = ['esq', 'dir', 'pulo', 'defesa', 'soco', 'chute', 'especial'];
+  const BOTOES = ['esq', 'dir', 'pulo', 'defesa', 'soco', 'chute', 'especial', 'agarra'];
   const paraNumero = c => BOTOES.reduce((n, b, i) => n | (c[b] ? 1 << i : 0), 0);
   const paraComando = n => Object.fromEntries(BOTOES.map((b, i) => [b, n >> i & 1]));
 
@@ -84,7 +84,7 @@ const Rede = (() => {
   function perdeu() { const estava = ligado; larga(); if (!sala) return; inicioVez = 0; if (estava) { tentativas = 0; ouvinte({ t: 'caiu' }); } olha(turno); }
   function recebe(txt) {
     ultima = performance.now();
-    if (txt[0] === 'i') { const [b, f] = txt.slice(1).split(','); dele.push(b & 127); folgaDele = +f || 0; return; }
+    if (txt[0] === 'i') { const [b, f] = txt.slice(1).split(','); dele.push(b & 255); folgaDele = +f || 0; return; }
     if (txt[0] === 'c') { const [q, p] = txt.slice(1).split(','); provasDele.set(+q, p); return confere(+q); }
     let m; try { m = JSON.parse(txt); } catch { return; }
     if (m.t === 'ping') return envia({ t: 'pong', h: m.h });
@@ -119,7 +119,7 @@ const Rede = (() => {
     },
     get codigo() { return sala && sala.codigo; },
     // muda sozinha quando alguém mexe nos robôs ou nas regras: os dois precisam ter o mesmo jogo
-    versao() { let h = 7; for (const c of JSON.stringify([ROBOS, GOLPES, REGRAS]) + Lutador + Luta + PAREDE + DISTANCIA_MAX) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; return h; },
+    versao() { let h = 7; for (const c of JSON.stringify([ROBOS, GOLPES, REGRAS, TIPOS_DE_OBJETO, OBJETOS_DA_ARENA]) + Lutador + Luta + PAREDE + DISTANCIA_MAX) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; return h; },
     // atraso em quadros, pela demora medida entre os dois celulares
     atraso() { if (!idas.length) return 6; const v = [...idas].sort((a, b) => a - b), ms = v[Math.floor(v.length * .75)]; return Math.max(3, Math.min(12, Math.ceil(ms / 2 / (1000 / 60)) + 2)); },
     comeca(atraso) { n = 0; meus = Array(atraso).fill(0); dele = Array(atraso).fill(0); minhaFolga = folgaDele = pulou = 0; provas.clear(); provasDele.clear(); },

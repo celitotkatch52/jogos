@@ -22,7 +22,7 @@
 
   // ---------- controles ----------
   const seguros = new Map(), teclas = new Set(), apertou = new Set();
-  const TECLAS = { ArrowLeft: 'esq', KeyA: 'esq', ArrowRight: 'dir', KeyD: 'dir', ArrowUp: 'pulo', KeyW: 'pulo', Space: 'pulo', ArrowDown: 'defesa', KeyS: 'defesa', KeyJ: 'soco', KeyK: 'chute', KeyL: 'especial' };
+  const TECLAS = { ArrowLeft: 'esq', KeyA: 'esq', ArrowRight: 'dir', KeyD: 'dir', ArrowUp: 'pulo', KeyW: 'pulo', Space: 'pulo', ArrowDown: 'defesa', KeyS: 'defesa', KeyJ: 'soco', KeyK: 'chute', KeyL: 'especial', KeyU: 'agarra' };
   const soltaTudo = () => { seguros.clear(); teclas.clear(); apertou.clear(); pintaBotoes(); };
   const ativo = c => teclas.has(c) || [...seguros.values()].includes(c);
   function pintaBotoes() { for (const b of document.querySelectorAll('#controles button')) b.classList.toggle('on', ativo(b.dataset.c)); }
@@ -48,7 +48,7 @@
     const c = comandoVazio();
     for (const k of ['esq', 'dir', 'defesa']) c[k] = ativo(k) ? 1 : 0;
     c.pulo = apertou.has('pulo') || ativo('pulo') ? 1 : 0;
-    for (const k of ['soco', 'chute', 'especial']) c[k] = apertou.has(k) ? 1 : 0;
+    for (const k of ['soco', 'chute', 'especial', 'agarra']) c[k] = apertou.has(k) ? 1 : 0;
     apertou.clear(); return c;
   }
 
@@ -86,7 +86,7 @@
   function preparaRound() { fase = 'prepara'; faseT = 0; relogio = REGRAS.tempoDoRound * 60; mensagem('Round ' + round); Som.tocar('sino'); Som.fala('Round ' + round); }
   function pausa() {
     if (raiz.dataset.tela !== 'luta') return;
-    $('#ajuda').innerHTML = [['Soco, soco, soco', 'sequência que joga para o alto'], ['Pulo + soco ou chute', 'voadora'], ['Defesa', 'segure; se abusar, ela quebra'], ['Especial', eu().def.nomeEspecial + ' (energia na metade)'], ...(matchMedia('(hover: hover) and (pointer: fine)').matches ? [['Teclado', 'setas, J soco, K chute, L especial']] : [])].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
+    $('#ajuda').innerHTML = [['Soco, soco, soco', 'sequência que joga para o alto'], ['Pulo + soco ou chute', 'voadora'], ['Agarrar', 'de perto, pega o outro e joga longe'], ['Defesa', 'segure; não protege do agarrão'], ['Especial', eu().def.nomeEspecial + ' (energia na metade)'], ...(matchMedia('(hover: hover) and (pointer: fine)').matches ? [['Teclado', 'setas, J soco, K chute, L especial, U agarrar']] : [])].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
     vai('pausa'); Som.abafa(true); Som.animo(-1); if (online) Rede.envia({ t: 'pausa', v: 1 });
   }
   function continua() { vai('luta'); Som.abafa(false); if (online) Rede.envia({ t: 'pausa', v: 0 }); }

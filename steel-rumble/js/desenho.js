@@ -43,6 +43,10 @@ const POSES = {
   peito1:   { tronco: -.1, cab: -.2, bf: [.5, 2.5],   bt: [1.1, 1.0],  pf: [.55, -.7],  pt: [-.5, -.4] },
   peito2:   { tronco: -.1, cab: -.2, bf: [1.0, 1.1],  bt: [.45, 2.5],  pf: [.55, -.7],  pt: [-.5, -.4] },
   ruge:     { tronco: .42, cab: -.3, bf: [-.7, .9],   bt: [-.4, 1.0],  pf: [.75, -.8],  pt: [-.6, -.2] },
+  pega:     { tronco: .36, cab: .1,  bf: [1.5, .3],   bt: [1.35, .45], pf: [.75, -.7],  pt: [-.6, -.1] },
+  ergue:    { tronco: -.1, cab: -.3, bf: [2.95, .12], bt: [2.8, .15],  pf: [.4, -.35],  pt: [-.4, -.2] },
+  joga:     { tronco: .5,  cab: .1,  bf: [1.45, 0],   bt: [1.3, .1],   pf: [.9, -.8],   pt: [-.7, -.1] },
+  preso:    { tronco: .1,  cab: .3,  bf: [1.9, .5],   bt: [-.9, .6],   pf: [.7, -.9],   pt: [-.5, -.6] },
   esmaga:   { tronco: .5,  cab: .1,  bf: [1.0, .2],   bt: [.9, .3],    pf: [1.0, -1.5], pt: [-.1, -1.3] },
 };
 const copiaPose = p => ({ tronco: p.tronco, cab: p.cab, bf: [...p.bf], bt: [...p.bt], pf: [...p.pf], pt: [...p.pt] });

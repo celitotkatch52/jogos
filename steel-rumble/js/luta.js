@@ -5,7 +5,7 @@ const PAREDE = 600, DISTANCIA_MAX = 480;
 // toca um som na posição de um robô; robô maior soa mais grave
 const somEm = (luta, n, r, vol = 1) => { if (!luta.calada) Som.tocar(n, { x: r.x / 620, grave: r.def ? Math.pow(r.def.escala, 1.3) : 1, vol }); };
 const MEMBRO = { soco1: 'bf', soco2: 'bt', soco3: 'bf', chute: 'pf', voadora: 'pf' };
-const comandoVazio = () => ({ esq: 0, dir: 0, pulo: 0, defesa: 0, soco: 0, chute: 0, especial: 0 });
+const comandoVazio = () => ({ esq: 0, dir: 0, pulo: 0, defesa: 0, soco: 0, chute: 0, especial: 0, agarra: 0 });
 
 class Lutador {
   constructor(def, x, lado) {
@@ -32,7 +32,7 @@ class Lutador {
     this.vidaFantasma = Math.max(this.vida, this.vidaFantasma - .45);
 
     // guarda o botão por alguns quadros: apertou um pouco cedo, ainda vale
-    for (const b of ['especial', 'chute', 'soco']) if (cmd[b]) { this.fila = b; this.filaT = 9; }
+    for (const b of ['especial', 'agarra', 'chute', 'soco']) if (cmd[b]) { this.fila = b; this.filaT = 9; }
     if (this.filaT > 0) this.filaT--; else this.fila = null;
 
     this.defendendo = false;
@@ -56,12 +56,18 @@ class Lutador {
       if (chao && this.t > 40) this.muda('levantando');
     } else if (this.estado === 'levantando') { this.vx = 0; this.giro *= .8; if (this.t > 16) { this.giro = 0; this.recebidos = 0; this.invencivel = 28; this.muda('livre'); } }
     else if (this.estado === 'ko') { this.giro = misto(this.giro, -Math.PI / 2, .12); this.vx *= chao ? .9 : 1; if (this.tempo % 7 === 0) fumaca(this.x - this.lado * 40, -30); }
+    else if (this.estado === 'agarra') {
+      this.vx = this.t < 12 ? this.lado * 3.5 : this.vx * .7;
+      if (this.t >= 6 && this.t < 13) luta.agarra(this, outro);
+      if (this.estado === 'agarra' && this.t > 34) this.muda('livre'); // errou: fica aberto
+    } else if (this.estado === 'arremesso') this.atualizaArremesso(outro, luta);
+    else if (this.estado === 'preso') { this.vx = this.vy = 0; if (outro.estado !== 'arremesso') this.muda('caindo'); }
     else if (this.estado === 'vitoria') this.vx = 0;
 
     // física
     const antes = this.y;
-    if (this.y < 0 || this.vy < 0) { this.vy += REGRAS.gravidade; this.y += this.vy; }
-    if (this.y >= 0) {
+    if (this.estado !== 'preso' && (this.y < 0 || this.vy < 0)) { this.vy += REGRAS.gravidade; this.y += this.vy; }
+    if (this.y >= 0 && this.estado !== 'preso') {
       if (antes < 0) {
         poeira(this.x, 6);
         if (['caindo', 'ko'].includes(this.estado)) { somEm(luta, 'queda', this); luta.tremor = Math.max(luta.tremor, 7); }
@@ -82,6 +88,7 @@ class Lutador {
 
   comecaGolpe(b, chao, luta) {
     this.fila = null; this.defendendo = false;
+    if (b === 'agarra') { if (chao) { this.muda('agarra', { golpe: null }); somEm(luta, 'vento', this); } return; }
     if (b === 'especial') {
       if (this.energia < REGRAS.custoEspecial || !chao) return;
       this.energia -= REGRAS.custoEspecial; this.vx = 0; this.muda('especial', { acertou: false, golpe: null });
@@ -106,6 +113,22 @@ class Lutador {
   alcanca(outro, alcance) {
     const d = (outro.x - this.x) * this.lado;
     return d > -30 && d < alcance * this.def.escala + 26 * outro.def.escala && Math.abs(outro.y - this.y) < 120;
+  }
+
+  // ergue o outro acima da cabeça e joga longe
+  atualizaArremesso(outro, luta) {
+    const t = this.t; this.vx = 0;
+    if (t < 24) {
+      if (outro.estado !== 'preso') return this.muda('livre');
+      if (t === 14 && PAREDE - this.lado * this.x < 260) this.lado *= -1; // perto da parede, vira e joga para o lado livre
+      const k = Math.min(1, t / 13); outro.x = limite(this.x + this.lado * 62 * (1 - k), -PAREDE, PAREDE); outro.y = -k * 182 * this.def.escala * (this.def.bracos ? 1.08 : 1); outro.giro = -k * Math.PI / 2;
+    } else if (t === 24) {
+      const L = this.lado; outro.lado = -L; outro.muda('caindo'); outro.vx = L * 12.5; outro.vy = -9; outro.branco = 4;
+      outro.vida = Math.max(0, outro.vida - REGRAS.danoArremesso * this.def.forca / outro.def.defesa);
+      outro.energia = Math.min(100, outro.energia + 10); this.energia = Math.min(100, this.energia + 12);
+      somEm(luta, 'forte', this); luta.tremor = Math.max(luta.tremor, 9); luta.animo = Math.min(1, luta.animo + .5); faiscas(outro.x, outro.y, 14, this.def.olho);
+      if (outro.vida <= 0) { luta.nocaute(this, outro, L); outro.vx = L * 12; }
+    } else if (t > 44) this.muda('livre');
   }
 
   atualizaEspecial(outro, luta) {
@@ -185,7 +208,10 @@ class Lutador {
       else if (e === 'ima' && t > 42) alvo = POSES.soco3b;
       else alvo = POSES.lanca;
       v = .45;
-    } else if (this.estado === 'tonto') { alvo = POSES.tonto; v = .5; }
+    } else if (this.estado === 'agarra') { alvo = POSES.pega; v = .45; }
+    else if (this.estado === 'arremesso') { alvo = t < 22 ? POSES.ergue : POSES.joga; v = t < 22 ? .35 : .6; }
+    else if (this.estado === 'preso') alvo = POSES.preso;
+    else if (this.estado === 'tonto') { alvo = POSES.tonto; v = .5; }
     else if (['caindo', 'ko'].includes(this.estado)) alvo = POSES.caido;
     else if (this.estado === 'vitoria') alvo = POSES.vitoria;
     else if (this.defendendo) { alvo = POSES.defesa; v = .5; }
@@ -203,12 +229,43 @@ class Lutador {
 class Luta {
   constructor(a, b, arena) {
     this.a = new Lutador(a, -150, 1); this.b = new Lutador(b, 150, -1);
-    this.arena = arena; this.projeteis = []; this.pecas = []; this.tremor = 0; this.congela = 0; this.lento = 0; this.animo = 0; this.clarao = 0; this.calada = false; this.tempo = 0; this.contagem = { a: 0, b: 0 };
+    this.arena = arena; this.projeteis = []; this.pecas = []; this.tremor = 0; this.congela = 0; this.lento = 0; this.animo = 0; this.clarao = 0; this.calada = false; this.tempo = 0; this.contagem = { a: 0, b: 0 }; this.objetos = criaObjetos(arena); this.cacos = [];
   }
-  novoRound() { this.a.novoRound(-150, 1); this.b.novoRound(150, -1); this.projeteis = []; this.pecas = []; particulas = []; }
+  novoRound() { this.a.novoRound(-150, 1); this.b.novoRound(150, -1); this.projeteis = []; this.pecas = []; particulas = []; this.objetos = criaObjetos(this.arena); this.cacos = []; }
+
+  // o agarrão pega até quem está defendendo; para escapar, pule ou se afaste
+  agarra(quem, alvo) {
+    const d = (alvo.x - quem.x) * quem.lado;
+    if (d < -20 || d > 62 * quem.def.escala + 30 * alvo.def.escala || alvo.y < -20 || alvo.invencivel > 0 || ['caindo', 'levantando', 'ko', 'vitoria', 'preso', 'arremesso'].includes(alvo.estado)) return;
+    if (alvo.estado === 'agarra' && alvo.t < 14) { // os dois tentaram juntos: se soltam
+      for (const [r, s] of [[quem, -1], [alvo, 1]]) { r.muda('tonto', { tonto: 12 }); r.vx = s * quem.lado * 9; }
+      somEm(this, 'defesa', quem); faiscas((quem.x + alvo.x) / 2, -120, 12, '#bfe6ff'); return;
+    }
+    alvo.muda('preso', { golpe: null, defendendo: false, noAr: true }); quem.muda('arremesso'); somEm(this, 'defesa', alvo); somEm(this, 'motor', quem, .6); this.congela = 4;
+  }
+  // robô esbarrou, bateu ou foi jogado em cima de alguma coisa da arena
+  quebraCoisas() {
+    for (const o of this.objetos) {
+      if (o.treme > 0) o.treme--; if (o.espera > 0) o.espera--; if (o.vida <= 0) continue;
+      let dano = 0, dir = 1;
+      for (const r of [this.a, this.b]) {
+        const d = o.x - r.x, meio = o.largura / 2, perto = Math.abs(d) < meio + 20 * r.def.escala && r.y > -o.altura - 30, g = r.estado === 'ataque' && GOLPES[r.golpe]; let m = 0;
+        if (perto && ['caindo', 'ko'].includes(r.estado) && Math.abs(r.vx) > 2.5) { m = 3; if (r.estado === 'caindo' && !o.espera) r.vida = Math.max(1, r.vida - 3); }
+        else if (perto && r.estado === 'especial' && (Math.abs(r.vx) > 8 || r.acertou)) m = 2;
+        else if (g && r.t >= g.prepara && r.t < g.prepara + g.ativo && d * r.lado > -meio && d * r.lado < meio + g.alcance * r.def.escala * .75 && r.y > -o.altura - 40) m = 1;
+        else if (perto && Math.abs(r.vx) > 2 && (r.livre || r.estado === 'tonto')) m = 1;
+        if (m > dano) { dano = m; dir = Math.sign(r.vx) || r.lado; }
+      }
+      for (const p of this.projeteis) if (!dano && Math.abs(p.x - o.x) < o.largura / 2) { dano = 1; dir = Math.sign(p.vx) || 1; }
+      if (!dano || o.espera) continue;
+      const antes = o.vida; o.vida = Math.max(0, o.vida - dano); o.espera = o.tipo === 'carro' ? 34 : 22;
+      somEm(this, o.som, o, o.vida ? .7 : 1); this.tremor = Math.max(this.tremor, o.vida ? 3 : 8); if (!o.vida) this.animo = Math.min(1, this.animo + .3);
+      estragosDoObjeto(this, o, antes, dir);
+    }
+  }
 
   acerta(quem, alvo, g) {
-    if (alvo.invencivel > 0 || ['caindo', 'levantando', 'ko', 'vitoria'].includes(alvo.estado)) return false;
+    if (alvo.invencivel > 0 || ['caindo', 'levantando', 'ko', 'vitoria', 'preso'].includes(alvo.estado)) return false;
     const px = misto(quem.x, alvo.x, .68), py = alvo.y - (g.levanta ? 130 : 105) * alvo.def.escala, dir = Math.sign(alvo.x - quem.x) || quem.lado;
     let dano = g.dano * quem.def.forca / alvo.def.defesa;
     if (alvo.defendendo) {
@@ -248,7 +305,7 @@ class Luta {
     a.atualiza(ca, b, this); b.atualiza(cb, a, this);
 
     // robôs não atravessam um ao outro
-    const solido = r => !['ko', 'caindo'].includes(r.estado);
+    const solido = r => !['ko', 'caindo', 'preso'].includes(r.estado);
     if (solido(a) && solido(b) && Math.abs(a.y - b.y) < 110) {
       const min = 34 * (a.def.escala + b.def.escala), d = b.x - a.x;
       if (Math.abs(d) < min) { const s = d >= 0 ? 1 : -1, e = (min - Math.abs(d)) / 2; a.x = limite(a.x - s * e, -PAREDE, PAREDE); b.x = limite(b.x + s * e, -PAREDE, PAREDE); }
@@ -257,6 +314,7 @@ class Luta {
     const d = b.x - a.x;
     if (Math.abs(d) > DISTANCIA_MAX) { const e = (Math.abs(d) - DISTANCIA_MAX) / 2 * Math.sign(d); a.x += e; b.x -= e; }
 
+    this.quebraCoisas();
     for (const p of this.projeteis) {
       p.vida--; p.x += p.vx; if (p.freio) p.vx += p.freio;
       const alvo = p.dono === a ? b : a, alto = p.tipo === 'onda' ? 30 : 125;
@@ -270,19 +328,20 @@ class Luta {
     }
     this.projeteis = this.projeteis.filter(p => p.vida > 0);
     for (const p of this.pecas) { p.vy += .75; p.x += p.vx; p.y += p.vy; p.giro += p.vg; if (p.y > -p.raio) { p.y = -p.raio; if (p.vy > 4) somEm(this, 'defesa', p, .6); p.vy *= -.45; p.vx *= .7; p.vg *= .6; } }
-    atualizaParticulas();
+    andaCacos(this); atualizaParticulas();
   }
 
   desenha(c, simples) {
     const { a, b } = this;
     // reflexo no piso
     if (!simples) for (const r of [a, b]) { c.save(); c.globalAlpha = .17; c.translate(r.x, -r.y * .5 + 6); c.scale(1, -.5); desenhaRobo(c, r); c.restore(); }
+    desenhaObjetos(c, this);
     for (const r of [a, b]) { // sombra: some quando o robô sobe
       const l = (['ko', 'caindo'].includes(r.estado) ? 125 : 84) * r.def.escala * (1 + r.y / 700); c.globalAlpha = .95 * (1 + r.y / 420); c.drawImage(halo('#000000'), r.x - l, -15, l * 2, 38); c.drawImage(halo('#000000'), r.x - l * .8, -9, l * 1.6, 26); c.globalAlpha = 1;
       if (r.estado === 'especial') brilha(c, r.x, 4, 190, r.def.olho, .5, .2);
     }
     for (const p of this.projeteis) brilha(c, p.x, 5, 130, p.tipo === 'onda' ? '#ff9a30' : p.dono.def.olho, .6, .2);
-    const ordem = b.estado === 'ataque' || b.estado === 'especial' ? [a, b] : [b, a];
+    const ordem = ['ataque', 'especial', 'agarra', 'arremesso'].includes(b.estado) ? [a, b] : [b, a];
     for (const r of ordem) {
       if (r.sombras) r.sombras.forEach((s, i) => { c.save(); c.globalAlpha = .1 + i * .08; c.translate(s.x, r.y); desenhaRobo(c, { ...r, pose: s.pose }); c.restore(); });
       const e = r.def.escala; c.save(); c.translate(r.x + (r.branco ? sorte(-4, 4) : 0), r.y);
@@ -293,6 +352,7 @@ class Luta {
       if (r.estado === 'tonto' && r.tonto > 40) for (let i = 0; i < 3; i++) { const g = this.tempo * .12 + i * TAU / 3; parafuso(c, Math.cos(g) * 38, -200 * e + Math.sin(g) * 9, 7); }
       c.restore(); desenhaRastro(c, r.rastro, r.def.olho);
     }
+    desenhaCacos(c, this);
     for (const p of this.pecas) { c.save(); c.translate(p.x, p.y); c.scale(p.lado * p.r.def.escala, p.r.def.escala); c.rotate(p.giro); if (p.tipo === 'cabeca') { c.translate(0, 26); cabeca(c, p.r.def, p.r); } else { c.translate(0, -12); mao(c, p.r.def, 0); } c.restore(); }
     for (const p of this.projeteis) {
       c.save(); c.translate(p.x, p.y);
@@ -340,6 +400,7 @@ class Cerebro {
     const s = Math.random();
     if (eu.energia >= REGRAS.custoEspecial && s < .12 + n * .38 && (eu.def.especial !== 'ima' || d > 110) && (eu.def.especial !== 'tambor' || d < 165)) return { ...cmd, especial: 1 };
     if (['caindo', 'levantando'].includes(outro.estado)) { this.plano = { ...cmd, [s < .5 ? tras : frente]: 1 }; this.duracao = 14; return cmd; }
+    if (d < 105 && outro.y >= 0 && Math.random() < (outro.defendendo ? .2 + n * .45 : .07 + n * .07)) return { ...comandoVazio(), agarra: 1 };
     if (d < 135) {
       if (outro.defendendo && s < .35) { this.plano = { ...cmd, [tras]: 1 }; this.duracao = 16; }
       else if (s < .58) { cmd.soco = 1; if (Math.random() < .2 + n * .75) this.espera = 9; }

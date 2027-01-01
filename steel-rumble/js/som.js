@@ -32,6 +32,8 @@ const Som = (() => {
     terremoto: [2.2, g => { baque(g, 0, 28, 1, 1); sopro(g, 0, 'lowpass', 900, 70, .7, 1.7, 1); metal(g, 0, 96, 1.3, .24); for (let i = 0; i < 9; i++) sopro(g, .1 + Math.random(), 'bandpass', 500 + Math.random() * 1600, 300, 3, .06, .5); }],
     tambor: [1, g => { baque(g, 0, 44, .4, 1); metal(g, 0, 128, .6, .26); sopro(g, 0, 'lowpass', 1400, 200, .8, .14, .8); }],
     rugido: [1.5, g => { const w = sujo(g, 5), v = env(g, 0, .5, 1.2, .09); w.connect(v).connect(g.s); for (const [f, k] of [[95, 1], [142, .6], [71, .8]]) { const o = g.a.createOscillator(), n = g.a.createGain(), tr = g.a.createOscillator(), tg = g.a.createGain(); n.gain.value = k * .4; o.type = 'sawtooth'; o.frequency.setValueAtTime(f, 0); o.frequency.linearRampToValueAtTime(f * 1.7, .25); o.frequency.exponentialRampToValueAtTime(f * .6, 1.25); tr.frequency.value = 27; tg.gain.value = f * .12; tr.connect(tg).connect(o.frequency); tr.start(0); tr.stop(1.4); o.connect(n).connect(w); o.start(0); o.stop(1.4); } sopro(g, 0, 'bandpass', 500, 1100, 1.4, 1.1, .7, .08); metal(g, .05, 210, .9, .07); }],
+    madeira: [.9, g => { baque(g, 0, 90, .12, .8); for (let i = 0; i < 7; i++) { const t = i ? Math.random() * .22 : 0; sopro(g, t, 'bandpass', 900 + Math.random() * 1700, 500, 3, .05, .8); tomPuro(g, t, 'triangle', 260 + Math.random() * 300, 130, .07, .25); } }],
+    lata: [1.2, g => { baque(g, 0, 70, .14, .6); metal(g, 0, 215, .7, .3, 1.1); metal(g, .03, 530, .4, .16, 1.3); sopro(g, 0, 'bandpass', 2600, 900, 1.2, .16, .7); for (let i = 0; i < 4; i++) metal(g, .12 + Math.random() * .4, 700 + Math.random() * 1400, .12, .05); }],
     sino: [2.4, g => { for (const t of [0, .17]) { metal(g, t, 780, 1.9, .2, .8); sopro(g, t, 'highpass', 5000, 7000, 1, .02, .3); } }],
     toque: [.25, g => { metal(g, 0, 1250, .1, .12); tomPuro(g, 0, 'square', 420, 640, .06, .08); }],
     nocaute: [3, g => { baque(g, 0, 32, .9, 1); sopro(g, 0, 'lowpass', 9000, 120, .6, 1.3, 1); metal(g, 0, 118, 2, .32); metal(g, .06, 277, 1.4, .18); tomPuro(g, .1, 'sawtooth', 620, 28, 1.7, .16); for (let i = 0; i < 16; i++) metal(g, .25 + Math.random() * 1.6, 500 + Math.random() * 2200, .2, .05); }],
@@ -96,7 +98,7 @@ const Som = (() => {
   const feitas = {}; // músicas já gravadas
   const pegaMusica = n => (feitas[n] ||= gravaMusica(n));
 
-  const VOLUMES = { vento: .28, soco: .75, forte: 1, defesa: .6, pulo: .35, queda: .8, passo: .16, raio: .7, serra: .5, ima: .65, motor: .65, tambor: .9, rugido: .9, terremoto: 1, sino: .5, toque: .35, nocaute: 1, vitoria: .6, derrota: .55, grito: .5 };
+  const VOLUMES = { vento: .28, soco: .75, forte: 1, defesa: .6, pulo: .35, queda: .8, passo: .16, raio: .7, serra: .5, ima: .65, motor: .65, tambor: .9, rugido: .9, madeira: .8, lata: .75, terremoto: 1, sino: .5, toque: .35, nocaute: 1, vitoria: .6, derrota: .55, grito: .5 };
 
   function liga() {
     if (!ac) {

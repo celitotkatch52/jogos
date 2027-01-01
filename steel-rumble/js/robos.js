@@ -22,7 +22,7 @@ const ROBOS = [
   {
     id: 'faisca', nome: 'FAÍSCA', frase: 'Pisca e você já levou três.',
     cor: '#19b5c9', cor2: '#e9eef0', olho: '#fff27a',
-    forca: 1.0, velocidade: 5.6, defesa: 1.0, escala: 0.95,
+    forca: 1.1, velocidade: 5.6, defesa: 1.08, escala: 0.95,
     especial: 'raio', nomeEspecial: 'Raio',
     cabeca: 'antena', corpo: 'cunha', mao: 'garra',
   },
@@ -85,6 +85,7 @@ const REGRAS = {
   tempoDoRound: 60,       // segundos
   vitoriasParaVencer: 2,  // rounds
   custoEspecial: 50,      // energia gasta (o máximo é 100)
+  danoArremesso: 13,      // agarrão: pega o outro e joga longe
   danoNaDefesa: 0.18,     // quanto passa quando o robô defende
   gravidade: 0.85,
   pulo: 16,
