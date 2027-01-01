@@ -13,6 +13,12 @@
 <meta property="og:url" content="https://jogos.lojasjatoba.com.br/">
 <meta property="og:type" content="website">
 <link rel="icon" href="capas/icone.svg" type="image/svg+xml">
+<!-- para instalar como aplicativo -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="capas/icone-apple.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fliperama">
 <style>
 @font-face { font-family: Bungee; src: url(fontes/bungee.woff2) format('woff2'); font-display: swap; }
 @font-face { font-family: Barlow; font-weight: 500; src: url(fontes/barlow-500.woff2) format('woff2'); font-display: swap; }
@@ -55,7 +61,8 @@ footer a { color: var(--luz); font-weight: 700; display: inline-block; padding: 
 main { position: relative; z-index: 1; background-size: 100% calc(100% - 46px); background-repeat: no-repeat; }
 main { background-color: transparent; }
 /* ---- conta ---- */
-#conta { margin-top: 18px; font: 700 18px/1.2 Barlow, sans-serif; min-height: 48px; padding: 11px 22px; border-radius: 999px; border: 3px solid var(--luz); background: var(--tinta); color: var(--luz); cursor: pointer; max-width: 100%; }
+#conta, #instalar { margin: 18px 4px 0; font: 700 18px/1.2 Barlow, sans-serif; min-height: 48px; padding: 11px 22px; border-radius: 999px; border: 3px solid var(--luz); background: var(--tinta); color: var(--luz); cursor: pointer; max-width: 100%; }
+#instalar { background: var(--luz); color: var(--tinta); } #instalar[hidden] { display: none; }
 button:focus-visible, input:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
 dialog { margin: auto; width: min(400px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 22px 20px 20px; border: 5px solid var(--luz); border-radius: 18px; background: var(--parede); color: var(--papel); }
 dialog::backdrop { background: #03031fd9; }
@@ -75,6 +82,7 @@ dialog [hidden] { display: none; }
   <h1>Fliperama Jatobá</h1>
   <p>Escolha uma máquina e jogue. Não precisa de ficha.</p>
   <button id="conta" type="button">Entrar ou criar conta</button>
+  <button id="instalar" type="button" hidden>Instalar o fliperama</button>
 </header>
 <main>
   <!-- Para pôr um jogo novo: copie uma máquina inteira (do <li> ao </li>), troque o endereço, a capa, os textos e as cores.
@@ -133,6 +141,7 @@ const TELAS = {
   minha: { titulo: () => 'Oi, ' + Conta.apelido + '!', texto: 'Seu progresso está guardado. Em outro aparelho, é só entrar com o mesmo apelido e senha.', vai: 'Jogar', faz: () => 'fecha', outras: [['Painel do fliperama', () => { location.href = 'painel/'; }, () => Conta.gerente], ['Trocar a senha', 'trocar'], ['Liberar senha de alguém', 'liberar', () => Conta.gerente], ['Sair deste aparelho', 'sair'], ['Apagar minha conta', 'apagar']] },
   trocar: { titulo: 'Trocar a senha', texto: 'Os outros aparelhos vão pedir a senha nova.', senha: 'Senha de agora', nova: true, vai: 'Trocar', faz: async () => { await Conta.trocar($('senha').value, $('nova').value); return ['minha', 'Senha trocada.']; }, outras: [['Voltar', 'minha']] },
   liberar: { titulo: 'Liberar senha', texto: 'Escreva o apelido de quem esqueceu. A senha antiga para de funcionar.', apelido: 'Apelido da pessoa', vai: 'Criar senha nova', faz: async () => { const r = await Conta.liberar($('apelido').value); return ['liberar', 'Senha nova de ' + r.apelido + ': ' + r.nova + '. Depois de entrar, a pessoa pode trocar.']; }, outras: [['Voltar', 'minha']] },
+  instalar: { titulo: 'Instalar no iPhone', texto: 'Abra esta página no Safari e toque em Compartilhar, o quadradinho com a seta para cima. Depois escolha “Adicionar à Tela de Início”.', vai: 'Entendi', faz: () => 'fecha', outras: [] },
   sair: { titulo: 'Sair deste aparelho?', texto: 'Seu progresso continua guardado na conta.', vai: 'Sair', faz: () => Conta.sair(), outras: [['Voltar', 'minha']] },
   apagar: { titulo: 'Apagar a conta?', texto: 'Some o apelido e todo o progresso guardado nela. Não tem volta. Recordes que já estão no ranking do Jungle Rush ficam lá.', senha: 'Sua senha', vai: 'Apagar para sempre', faz: () => Conta.apagar($('senha').value), outras: [['Voltar', 'minha']] },
 };
@@ -153,6 +162,14 @@ $('ficha').onsubmit = async e => {
 for (const c of ['senha', 'nova']) $(c).oninput = () => { $(c).value = $(c).value.replace(/\D/g, ''); };
 const pinta = () => { $('conta').textContent = Conta.apelido ? 'Oi, ' + Conta.apelido + '!' : 'Entrar ou criar conta'; };
 Conta.escuta(pinta); pinta(); $('conta').onclick = () => abre(Conta.apelido ? 'minha' : 'criar');
+// instalar: no Android e no computador o navegador avisa quando dá; no iPhone, só ensinando o caminho
+let convite; const instalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); convite = e; $('instalar').hidden = false; });
+addEventListener('appinstalled', () => { convite = null; $('instalar').hidden = true; });
+if (iphone && !instalado) $('instalar').hidden = false;
+$('instalar').onclick = async () => { if (!convite) return abre('instalar'); const c = convite; convite = null; $('instalar').hidden = true; await c.prompt(); };
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
 const traz = () => Conta.sincroniza(() => true).then(pinta).catch(() => { }); traz(); addEventListener('pageshow', e => { if (e.persisted) { pinta(); traz(); } });
 </script>
 </body>

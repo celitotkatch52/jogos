@@ -19,6 +19,7 @@ Ramos:
 | `painel/` | Painel do gerente: quem está jogando e os jogos mais jogados | este repositório |
 | `crianca.js` | Modo criança do River Fury e do Asas de Combate | este repositório |
 | `conta.php`, `conta.js` | Cadastro único: contas, progresso e ranking | este repositório |
+| `manifest.webmanifest`, `sw.js` | Deixam o fliperama instalável e guardam os jogos já abertos para jogar sem internet |
 | `capas/` | Imagens das máquinas e do convite do WhatsApp | aqui mesmo |
 
 No Jungle Rush, a pasta é o `dist/` do jogo montado mais o `fliperama/ranking.php`. Os recordes ficam só no site, em `jungle-rush/dados/`.
@@ -40,6 +41,8 @@ O nome também está desenhado em `capas/convite.jpg`.
 1. Crie uma pasta com o jogo.
 2. Ponha a capa em `capas/` (640 por 800).
 3. No `index.html`, copie uma máquina inteira e troque o endereço, a capa, os textos e as cores.
+
+4. No `sw.js`, ponha o nome da pasta na lista das capas.
 
 ## Repetidor
 
