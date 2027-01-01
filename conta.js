@@ -6,7 +6,7 @@
 const Conta = (() => {
   const aqui = document.currentScript, SERVIDOR = new URL('conta.php', aqui.src).href, jogo = aqui.dataset.jogo || '';
   // como juntar quando dois aparelhos mudaram a mesma coisa
-  const REGRAS = { 'vespeiro-recorde': 'maior', 'river-recorde': 'maior', 'asas-recorde': 'maior', 'bolotinha-recorde': 'maior', 'fuga-recorde': 'maior', 'fuga-cofre': 'soma', 'steel-rumble': 'steel', 'fuga-missoes': 'ultimo', 'fuga-skin': 'ultimo' };
+  const REGRAS = { 'vespeiro-recorde': 'maior', 'river-recorde': 'maior', 'asas-recorde': 'maior', 'bolotinha-recorde': 'maior', 'bolotinha-fases': 'estrelas', 'fuga-recorde': 'maior', 'fuga-cofre': 'soma', 'steel-rumble': 'steel', 'fuga-missoes': 'ultimo', 'fuga-skin': 'ultimo' };
   const CHAVES = Object.keys(REGRAS), pega = k => { try { return localStorage.getItem(k); } catch { return null; } }, poe = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { } };
   const lista = k => { try { return JSON.parse(pega(k)) || {}; } catch { return {}; } }, num = v => Math.max(0, Math.floor(+v) || 0), obj = v => { try { return JSON.parse(v) || {}; } catch { return {}; } };
   let estado = null, ocupado = false, avisa = () => { };
@@ -19,6 +19,7 @@ const Conta = (() => {
   function junta(k, l, b, s) { // l = neste aparelho, b = como estava na última vez, s = na conta
     l ??= null; b ??= null; s ??= null; const r = REGRAS[k];
     if (r === 'maior') return l === null && s === null ? null : String(Math.max(num(l), num(s)));
+    if (r === 'estrelas') { const e = v => { const x = obj(v); return Array.isArray(x) ? x : []; }, x = e(l), y = e(s); return l === null && s === null ? null : JSON.stringify(Array.from({ length: Math.max(x.length, y.length) }, (_, i) => Math.max(num(x[i]), num(y[i])))); }
     if (r === 'soma') return l === null && s === null ? null : String(Math.max(0, num(s) + num(l) - num(b)));
     const v = l !== b && l !== null ? l : s ?? l; if (r === 'steel' && v !== null && (obj(l).tita || obj(s).tita)) return JSON.stringify({ ...obj(v), tita: true }); return v;
   }

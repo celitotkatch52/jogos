@@ -6,7 +6,7 @@
 //  Gerente: a conta que está em GERENTES pode liberar senha nova para quem esqueceu.
 //  Só coloque ali um apelido que já tenha dono: php -r "echo hash('sha256','apelido');" (minúsculo, sem acento).
 // ============================================================
-const JOGOS = ['vespeiro-recorde', 'river-recorde', 'asas-recorde', 'bolotinha-recorde', 'steel-rumble', 'fuga-recorde', 'fuga-cofre', 'fuga-missoes', 'fuga-skin']; // o que acompanha a conta
+const JOGOS = ['vespeiro-recorde', 'river-recorde', 'asas-recorde', 'bolotinha-recorde', 'bolotinha-fases', 'steel-rumble', 'fuga-recorde', 'fuga-cofre', 'fuga-missoes', 'fuga-skin']; // o que acompanha a conta
 const GERENTES = ['096b3764d961902778a5be89d855dba5968443126cd74effcd5280989e2673a6'];
 const TRAVA = "<?php exit; ?>\n", BISCOITO = 'fliperama', DURA = 31536000, MAX_SESSOES = 10, MAX_CONTAS = 5000;
 const FEIAS = '/(porra|caralh|merda|bucet|puta|viad|cuzao|foder|fodas|arromb|piroca|pintoduro|nazi|hitler|estupr)/';
